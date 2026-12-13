@@ -111,6 +111,22 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
     [avisos],
   );
 
+  // Câmera antes de abrir os avisos: ao fechar (globo de novo ou "×"), o mapa volta exatamente para ela.
+  const cameraAnterior = useRef<{ center: [number, number]; zoom: number; pitch: number; bearing: number } | null>(null);
+  const avisosAbertos = foco !== null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!loaded || !map) return;
+    if (avisosAbertos && !cameraAnterior.current) {
+      // Só guarda ao abrir; trocar de um aviso para a visão geral mantém a vista original.
+      const c = map.getCenter();
+      cameraAnterior.current = { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    } else if (!avisosAbertos && cameraAnterior.current) {
+      map.flyTo({ ...cameraAnterior.current, duration: 1200 });
+      cameraAnterior.current = null;
+    }
+  }, [avisosAbertos, loaded]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!loaded || !map || avisosGeo.features.length === 0) return;
