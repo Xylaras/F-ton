@@ -1,0 +1,52 @@
+import type { AlertRow, AlertStatus, EmergencyType } from "@/core/types";
+
+export const TYPE_LABEL: Record<EmergencyType, string> = {
+  TRAUMA: "Trauma",
+  CLINICO: "Clínico",
+  PRESO: "Preso",
+};
+
+/** Cor de cada tipo (hex para o mapa, classes para a interface). */
+export const TYPE_COLOR: Record<EmergencyType, { hex: string; text: string; bg: string; border: string }> = {
+  TRAUMA: { hex: "#ef4444", text: "text-red-400", bg: "bg-red-500", border: "border-red-500" },
+  CLINICO: { hex: "#f59e0b", text: "text-amber-400", bg: "bg-amber-500", border: "border-amber-500" },
+  PRESO: { hex: "#8b5cf6", text: "text-violet-400", bg: "bg-violet-500", border: "border-violet-500" },
+};
+
+export const STATUS_LABEL: Record<AlertStatus, string> = {
+  PENDENTE: "Pendente",
+  DESPACHADO: "Despachado",
+  RESGATADO: "Resgatado",
+};
+
+export const STATUS_BADGE: Record<AlertStatus, string> = {
+  PENDENTE: "bg-red-600 text-white animate-pulse",
+  DESPACHADO: "bg-blue-600 text-white",
+  RESGATADO: "bg-emerald-900 text-emerald-300",
+};
+
+const num1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+/** Mesmo cálculo de latencyMs do mesh-core (helpers.ts ainda não está em src/core). */
+export function alertLatencyMs(row: Pick<AlertRow, "t0" | "received_at">): number {
+  return Date.parse(row.received_at) - Date.parse(row.t0);
+}
+
+/** "4,2 s", "3 min 05 s", "1 h 02 min". */
+export function formatDuration(ms: number): string {
+  const s = Math.max(0, ms) / 1000;
+  if (s < 60) return `${num1.format(s)} s`;
+  const totalS = Math.round(s);
+  if (totalS < 3600) return `${Math.floor(totalS / 60)} min ${String(totalS % 60).padStart(2, "0")} s`;
+  const totalMin = Math.floor(totalS / 60);
+  return `${Math.floor(totalMin / 60)} h ${String(totalMin % 60).padStart(2, "0")} min`;
+}
+
+export function formatTime(iso: string | number): string {
+  return timeFmt.format(new Date(iso));
+}
+
+export function formatSeconds(ms: number): string {
+  return `${num1.format(ms / 1000)} s`;
+}
