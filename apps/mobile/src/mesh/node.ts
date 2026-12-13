@@ -23,6 +23,7 @@ import {
   type RouterAction,
   type RouterResult,
   type RouterState,
+  decodePacket,
   type SosPacket,
   type Via,
 } from '../core';
@@ -32,6 +33,7 @@ import { watchNetwork } from '../services/connectivity';
 import { insertAlert, subscribeStatusUpdates } from '../services/supabase';
 import { fetchKp } from '../services/kp';
 import { Transport, type Peer } from './transport';
+import { HELP_DELAY_MS, HELP_MAX_PEERS, SEVERITY_LABEL, distanceM, isSeverity, type Severity } from './severity';
 
 const STATE_KEY = 'apg:router';
 const MY_SOS_KEY = 'apg:mySos';
@@ -40,6 +42,8 @@ const MAX_LOGS = 200;
 const PRUNE_EVERY_MS = 10 * 60 * 1000;
 const KP_EVERY_MS = 30 * 1000;
 const NEARBY_BANNER_MS = 15 * 1000;
+const HELP_TICK_MS = 5 * 1000; // confere se é hora de mandar o aviso de suporte
+const UPLOAD_RETRY_MS = 30 * 1000; // a procura pela central nunca para
 
 export type SosProgress = 'CRIADO' | AckStatus;
 
@@ -50,6 +54,24 @@ export interface MySos {
   src: Fix['src'];
   forwardedTo: number; // quantos vizinhos receberam o pedido direto deste aparelho
   progress: SosProgress;
+  sev: Severity;
+  packet: SosPacket; // vai embutido no aviso de suporte
+  helpDueAt: number; // quando o aviso de suporte deve sair
+  helpSentTo: string[]; // nodeIds que já receberam o aviso (máx. HELP_MAX_PEERS)
+}
+
+/** Aviso de suporte recebido de uma vítima próxima. */
+export interface HelpAlert {
+  id: string;
+  sev: Severity;
+  type: EmergencyType;
+  victimName: string;
+  lat: number | null;
+  lon: number | null;
+  acc: number | null;
+  t0: number;
+  receivedAt: number;
+  distanceM: number | null;
 }
 
 export interface LogLine {
@@ -72,6 +94,7 @@ export interface Snapshot {
   mySos: MySos | null;
   uploadError: string | null; // último motivo de falha ao enviar à central
   nearbySosAt: number | null;
+  helpAlert: HelpAlert | null;
   kp: KpResponse | null;
   fix: Fix;
   logs: LogLine[];
@@ -96,13 +119,17 @@ class MeshNode {
     mySos: null,
     uploadError: null,
     nearbySosAt: null,
+    helpAlert: null,
     kp: null,
     fix: cachedPosition(),
     logs: [],
   };
   private listeners = new Set<Listener>();
   private transport = new Transport({
-    onPeerConnected: peer => this.apply(peerConnected(this.state, peer.peerId, this.ctx())),
+    onPeerConnected: peer => {
+      this.apply(peerConnected(this.state, peer.peerId, this.ctx()));
+      this.sendHelpIfDue();
+    },
     onPeerDisconnected: () => {},
     onText: (peerId, text) => this.onText(peerId, text),
     onChange: () => this.refreshCounts(),
@@ -114,6 +141,7 @@ class MeshNode {
   private started = false;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private pingSentAt = new Map<string, number>();
+  private helpSeen = new Set<string>();
 
   // ---- store para a UI (useSyncExternalStore) ----
   subscribe = (l: Listener): (() => void) => {
@@ -151,7 +179,9 @@ class MeshNode {
     let mySos: MySos | null = null;
     if (rawMySos) {
       try {
-        mySos = JSON.parse(rawMySos) as MySos;
+        const parsed = JSON.parse(rawMySos) as Partial<MySos>;
+        // SOS salvo por uma versão antiga (sem nível): descarta.
+        mySos = isSeverity(parsed.sev) && parsed.packet ? (parsed as MySos) : null;
       } catch {
         mySos = null;
       }
@@ -174,6 +204,10 @@ class MeshNode {
         this.refreshCounts();
       }, PRUNE_EVERY_MS),
       setInterval(() => void this.refreshKp(), KP_EVERY_MS),
+      setInterval(() => this.sendHelpIfDue(), HELP_TICK_MS),
+      setInterval(() => {
+        if (this.snap.online) this.flushPendingUploads();
+      }, UPLOAD_RETRY_MS),
     );
     if (identity.setupDone) await this.setParticipating(true);
   }
@@ -277,6 +311,10 @@ class MeshNode {
       this.log(`Ping recebido de ${this.transport.label(peerId)}`);
       return;
     }
+    if (text.startsWith('HELP|')) {
+      this.onHelp(peerId, text);
+      return;
+    }
     if (text.startsWith('PONG|')) {
       const sentAt = this.pingSentAt.get(text.slice(5));
       const rtt = sentAt ? ` em ${Date.now() - sentAt} ms` : '';
@@ -286,7 +324,7 @@ class MeshNode {
     this.apply(receivePacket(this.state, text, peerId, this.ctx()));
   }
 
-  async createSos(type: EmergencyType): Promise<void> {
+  async createSos(type: EmergencyType, sev: Severity): Promise<void> {
     const fix = await getPosition();
     if (fix.src === 'GNSS') this.set({ fix });
     const id = Crypto.randomUUID();
@@ -295,11 +333,84 @@ class MeshNode {
       { id, type, lat: fix.lat, lon: fix.lon, acc: fix.acc, src: fix.src },
       this.ctx(),
     );
-    const mySos: MySos = { id, type, t0: result.packet.t0, src: fix.src, forwardedTo: 0, progress: 'CRIADO' };
+    const mySos: MySos = {
+      id,
+      type,
+      t0: result.packet.t0,
+      src: fix.src,
+      forwardedTo: 0,
+      progress: 'CRIADO',
+      sev,
+      packet: result.packet,
+      helpDueAt: result.packet.t0 + HELP_DELAY_MS[sev],
+      helpSentTo: [],
+    };
     this.set({ mySos });
     void AsyncStorage.setItem(MY_SOS_KEY, JSON.stringify(mySos));
-    this.log(`SOS criado (${type}, local ${fix.src}, ${this.snap.online ? 'online' : 'offline'})`);
+    this.log(`SOS criado (${type}, ${SEVERITY_LABEL[sev]}, local ${fix.src}, ${this.snap.online ? 'online' : 'offline'})`);
     this.apply(result);
+    this.sendHelpIfDue(); // nível 3: na hora
+  }
+
+  // ---- aviso de suporte (só entre apps; não passa pelo roteador) ----
+  /** Manda o aviso aos vizinhos conectados quando chega a hora, até HELP_MAX_PEERS no total. */
+  private sendHelpIfDue(): void {
+    const sos = this.snap.mySos;
+    if (!sos || sos.progress === 'RESGATADO' || Date.now() < sos.helpDueAt) return;
+    if (sos.helpSentTo.length >= HELP_MAX_PEERS) return;
+    const targets = this.transport
+      .peers()
+      .filter(p => !sos.helpSentTo.includes(p.nodeId))
+      .slice(0, HELP_MAX_PEERS - sos.helpSentTo.length);
+    if (targets.length === 0) return;
+    const nodeIds = targets.map(p => p.nodeId);
+    this.updateMySos(sos.id, s => ({ ...s, helpSentTo: [...s.helpSentTo, ...nodeIds] }));
+    const text = `HELP|${sos.sev}|${encodePacket(sos.packet)}`;
+    for (const p of targets) {
+      void this.transport.send(p.peerId, text).then(ok => {
+        if (ok) return;
+        // não chegou: libera a vaga para tentar de novo com este ou outro vizinho
+        this.updateMySos(sos.id, s => ({ ...s, helpSentTo: s.helpSentTo.filter(n => n !== p.nodeId) }));
+      });
+    }
+    this.log(`Aviso de suporte enviado a ${targets.length} vizinho(s)`);
+  }
+
+  private onHelp(peerId: string, text: string): void {
+    const rest = text.slice(5);
+    const bar = rest.indexOf('|');
+    const sev = Number(rest.slice(0, bar));
+    const packet = decodePacket(rest.slice(bar + 1));
+    if (bar < 0 || !isSeverity(sev) || !packet || packet.kind !== 'SOS') {
+      this.log(`Aviso de suporte inválido de ${this.transport.label(peerId)}`);
+      return;
+    }
+    if (this.helpSeen.has(packet.id)) return;
+    this.helpSeen.add(packet.id);
+    const me = this.snap.fix;
+    const dist =
+      packet.lat !== null && packet.lon !== null && me.lat !== null && me.lon !== null
+        ? distanceM(me.lat, me.lon, packet.lat, packet.lon)
+        : null;
+    const alert: HelpAlert = {
+      id: packet.id,
+      sev,
+      type: packet.type,
+      victimName: packet.hops[0]?.name ?? 'Pessoa próxima',
+      lat: packet.lat,
+      lon: packet.lon,
+      acc: packet.acc,
+      t0: packet.t0,
+      receivedAt: Date.now(),
+      distanceM: dist,
+    };
+    this.set({ helpAlert: alert });
+    Vibration.vibrate(sev === 3 ? [0, 800, 300, 800, 300, 800] : [0, 500, 300, 500]);
+    this.log(`AVISO DE SUPORTE: ${alert.victimName} (${SEVERITY_LABEL[sev]}) a ${dist !== null ? `${Math.round(dist)} m` : 'distância desconhecida'}`);
+  }
+
+  dismissHelpAlert(): void {
+    this.set({ helpAlert: null });
   }
 
   ping(): void {
@@ -340,7 +451,8 @@ class MeshNode {
   async clearState(): Promise<void> {
     this.state = createInitialState();
     await AsyncStorage.multiRemove([STATE_KEY, MY_SOS_KEY]);
-    this.set({ mySos: null, nearbySosAt: null });
+    this.helpSeen.clear();
+    this.set({ mySos: null, nearbySosAt: null, helpAlert: null });
     this.refreshCounts();
     this.log('Estado do roteador limpo');
   }

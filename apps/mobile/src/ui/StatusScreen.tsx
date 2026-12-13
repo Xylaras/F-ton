@@ -1,8 +1,9 @@
 import { ScrollView, Text, View } from 'react-native';
 
 import { node, type SosProgress } from '../mesh/node';
+import { HELP_MAX_PEERS, SEVERITY_LABEL } from '../mesh/severity';
 import { Button, Header } from './components';
-import { TYPE_COLOR, TYPE_LABEL } from './labels';
+import { SEVERITY_COLOR, TYPE_COLOR, TYPE_LABEL } from './labels';
 import { C, s } from './theme';
 import { useNode } from './useNode';
 
@@ -37,6 +38,7 @@ export function StatusScreen(props: { onBack: () => void }) {
       <Header title="Meu SOS" onBack={props.onBack} />
       <View style={[s.card, { borderColor: TYPE_COLOR[sos.type] }]}>
         <Text style={[s.h2, { color: TYPE_COLOR[sos.type] }]}>{TYPE_LABEL[sos.type]}</Text>
+        <Text style={[s.text, { color: SEVERITY_COLOR[sos.sev], fontWeight: '700' }]}>Gravidade: {SEVERITY_LABEL[sos.sev]}</Text>
         <Text style={s.muted}>
           Criado às {time} · localização {sos.src === 'GNSS' ? 'GPS' : sos.src === 'CACHE' ? 'última conhecida' : 'indisponível'}
         </Text>
@@ -47,6 +49,15 @@ export function StatusScreen(props: { onBack: () => void }) {
             {step.done ? '🟢' : '⚪'} {step.label}
           </Text>
         ))}
+      </View>
+      <View style={s.card}>
+        <Text style={s.text}>
+          {sos.helpSentTo.length > 0
+            ? `Aviso de suporte enviado a ${sos.helpSentTo.length} celular(es) próximo(s) (máx. ${HELP_MAX_PEERS})`
+            : Date.now() < sos.helpDueAt
+              ? `Aviso de suporte aos celulares próximos às ${new Date(sos.helpDueAt).toLocaleTimeString('pt-BR')}`
+              : 'Aviso de suporte: aguardando um celular próximo conectar…'}
+        </Text>
       </View>
       {rank === 0 ? (
         <View style={[s.card, { borderColor: C.amber }]}>

@@ -5,6 +5,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 
 import { node } from './src/mesh/node';
 import { DebugScreen } from './src/ui/DebugScreen';
+import { HelpAlertCard } from './src/ui/HelpAlertCard';
 import { HomeScreen } from './src/ui/HomeScreen';
 import { SetupScreen } from './src/ui/SetupScreen';
 import { StatusScreen } from './src/ui/StatusScreen';
@@ -50,6 +51,7 @@ export default function App() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: 36 }}>
+      <HelpAlertCard />
       {content}
       <StatusBar style="light" />
     </View>
