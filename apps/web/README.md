@@ -39,5 +39,19 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 
 **Pendente:** teste real com o Supabase (falta `.env.local`); trocar `alertLatencyMs` pelo `latencyMs` do core quando a trilha B publicar `helpers.ts`.
 
+**Configuração (feita):** `apps/web/.env.local` criado aqui e na worktree da D (`../apagao-painel-d/apps/web/.env.local`), ambos ignorados pelo Git. `npm run dev` conectou ("Ao vivo", REST 200, sem erros no console). Vercel já no ar em https://f-ton.vercel.app/ (configurada pelo Alexandre).
+
+### C3 — mapa
+- `src/components/AlertMap.tsx` (carregado com `next/dynamic` + `ssr: false` no `Dashboard`; importa `leaflet/dist/leaflet.css`). Só `CircleMarker`, `Circle` e `Polyline` (+ `Tooltip`).
+- Tiles OpenStreetMap com atribuição, escurecidos por filtro CSS (`.tiles-dark` em `globals.css`).
+- Todos os alertas com posição: círculo na cor do tipo; PENDENTE pisca; RESGATADO apagado; clique seleciona.
+- Selecionado: círculo grande com borda branca, círculo de precisão `acc_m`, linha tracejada ciano pelos saltos com posição (pula nulos), bolinhas ciano numeradas pelo índice do salto. Enquadra o selecionado (sem seleção, enquadra todos).
+- Modo `?demo=1`: 3 alertas falsos só no navegador (`src/lib/demoAlerts.ts`), selo DEMO; nada é gravado no banco.
+- Colunas laterais escalam com a largura (`clamp`), mapa no meio.
+
+**Como testar:** `npm run dev`, abrir http://localhost:3000/?demo=1, clicar em "Trauma": linha ciano vítima → 1 → 3 (o salto 2 não tem posição). Sem `?demo`, usar o insert da C2.
+
+**Pendente:** testar com o seed-demo da trilha B quando existir; conferir em 1920×1080 real (aqui só deu para simular com zoom da página).
+
 ### Próximas
-- C3 mapa · C4 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
+- C4 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
