@@ -5,6 +5,7 @@ export function toAlertInsert(p: SosPacket, gatewayNode: string, via: Via): Aler
   return {
     id: p.id,
     type: p.type,
+    severity: p.sev,
     lat: p.lat,
     lon: p.lon,
     acc_m: p.acc === null ? null : Math.round(p.acc),

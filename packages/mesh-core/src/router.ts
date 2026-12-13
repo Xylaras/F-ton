@@ -55,7 +55,7 @@ function forward(packet: MeshPacket, exceptPeer: string, ctx: NodeContext): Rout
 
 export function createSos(
   state: RouterState,
-  input: Pick<SosPacket, 'id' | 'type' | 'lat' | 'lon' | 'acc' | 'src'>,
+  input: Pick<SosPacket, 'id' | 'type' | 'sev' | 'lat' | 'lon' | 'acc' | 'src'>,
   ctx: NodeContext,
 ): RouterResult & { packet: SosPacket } {
   const packet: SosPacket = {

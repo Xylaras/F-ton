@@ -10,6 +10,7 @@ export const ENDPOINT_PREFIX = 'APG';
 export const KP_READINESS_THRESHOLD = 5; // Kp >= 5 (G1) liga o modo prontidão
 
 export type EmergencyType = 'TRAUMA' | 'CLINICO' | 'PRESO';
+export type Severity = 1 | 2 | 3; // 1 leve, 2 grave, 3 risco de morte
 export type LocationSource = 'GNSS' | 'CACHE' | 'NONE';
 export type AlertStatus = 'PENDENTE' | 'DESPACHADO' | 'RESGATADO';
 export type AckStatus = 'RECEBIDO' | 'DESPACHADO' | 'RESGATADO';
@@ -32,6 +33,7 @@ export interface SosPacket {
   id: string; // uuid v4, gerado na vítima; é também o id da linha no banco
   t0: number; // epoch ms do aperto do botão
   type: EmergencyType;
+  sev: Severity;
   lat: number | null;
   lon: number | null;
   acc: number | null; // raio de precisão em metros
@@ -57,6 +59,7 @@ export type MeshPacket = SosPacket | AckPacket;
 export interface AlertRow {
   id: string;
   type: EmergencyType;
+  severity: Severity;
   lat: number | null;
   lon: number | null;
   acc_m: number | null;

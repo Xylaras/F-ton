@@ -23,6 +23,7 @@ function make(
   return {
     id,
     type,
+    severity: 2,
     lat: victim.lat,
     lon: victim.lon,
     acc_m: accM,

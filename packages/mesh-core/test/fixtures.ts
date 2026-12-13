@@ -2,7 +2,7 @@ import type { AckPacket, SosPacket } from '../src/types';
 
 export const input = {
   id: 'e513b521-7abd-41ba-a40b-ad4bc1887bcc',
-  type: 'TRAUMA', lat: -23.5, lon: -46.6, acc: 2.7, src: 'GNSS',
+  type: 'TRAUMA', sev: 3, lat: -23.5, lon: -46.6, acc: 2.7, src: 'GNSS',
 } as const;
 export const now = 1700000000000;
 export const sos: SosPacket = {
