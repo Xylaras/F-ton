@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { GScale } from "@/core";
+import ClimaPanel from "@/components/clima/ClimaPanel";
 import { useKp } from "@/hooks/useKp";
 
 const G_LABEL: Record<GScale, string> = {
@@ -36,6 +37,7 @@ export default function KpPanel() {
 
   return (
     <section className="flex items-center gap-3" aria-label="Condições geomagnéticas">
+      <ClimaPanel />
       <div className="text-right leading-tight">
         <p className={`text-lg font-bold ${data.readiness ? "text-amber-300" : "text-emerald-300"}`}>
           {loading
