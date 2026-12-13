@@ -19,7 +19,7 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "PULSO — Central",
+  title: "PULSO",
   description: "Painel de emergências recebidas pela malha de celulares",
 };
 

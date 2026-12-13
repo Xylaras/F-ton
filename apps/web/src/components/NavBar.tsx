@@ -24,7 +24,7 @@ export default function NavBar({ right }: { right?: ReactNode }) {
             <path d="M5 5a15.5 15.5 0 0 0 0 22M27 5a15.5 15.5 0 0 1 0 22" fill="none" stroke="#46d2f0" strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
           </svg>
           <span className="font-display text-3xl font-bold leading-none tracking-tight">
-            PULSO <span className="font-semibold text-slate-400">Central</span>
+            PULSO
           </span>
         </Link>
         {/* Simulador fica discreto: link pequeno no canto, a tela principal é o painel. */}
