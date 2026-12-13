@@ -100,3 +100,11 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 
 ### Próximas
 - Ajustes que saírem do roteiro acima. detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
+
+### Mapa 3D (MapLibre + OpenFreeMap)
+- `src/components/AlertMap.tsx` trocou Leaflet por **MapLibre** (`maplibre-gl` + `@vis.gl/react-maplibre`), estilo escuro do **OpenFreeMap** (`https://tiles.openfreemap.org/styles/dark`, grátis, sem chave). Atribuição OpenFreeMap/OpenMapTiles/OpenStreetMap vem do estilo.
+- Câmera inclinada (55°), prédios em 3D com a altura real do OSM (`fill-extrusion`, tons azul-noite, entre as ruas e os nomes das ruas). Botão de bússola/inclinação no canto.
+- Emergências: bolinhas com halo na cor do tipo; PENDENTE emite uma "onda" de SOS; selecionada maior com borda branca; RESGATADO apagada.
+- Saltos: linha ciano tracejada com brilho; bolinhas ciano numeradas; círculo de precisão `acc_m` como polígono.
+- Avisos do INMET: o mapa lê o mesmo estado da trilha D (`lib/climaFoco`) e desenha as áreas como camadas MapLibre (clicar numa área na visão geral foca o aviso). `components/clima/AvisoLayer.tsx` (Leaflet, da D) não é mais usado pelo painel.
+- O Leaflet continua instalado porque o simulador da D (`components/sim/SimMap.tsx`) usa.
