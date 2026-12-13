@@ -26,7 +26,7 @@ interface Props {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-base uppercase tracking-wide text-slate-500">{label}</dt>
+      <dt className="text-base uppercase tracking-wide text-slate-400">{label}</dt>
       <dd className="text-xl text-slate-100">{children}</dd>
     </div>
   );
@@ -75,7 +75,7 @@ export default function AlertDetail({ alert, busy, error, onChangeStatus }: Prop
         <div className="col-span-2">
           <Field label="Entregue por">
             {gateway?.name ?? alert.gateway_node}{" "}
-            <span className="font-mono text-lg text-slate-500">({alert.gateway_node})</span>
+            <span className="font-mono text-lg text-slate-400">({alert.gateway_node})</span>
           </Field>
         </div>
         {alert.status_updated_at && (

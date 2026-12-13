@@ -39,7 +39,7 @@ export default function HopTimeline({ alert }: { alert: AlertRow }) {
             <div className={`min-w-0 ${last ? "" : "pb-4"}`}>
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="truncate text-xl font-semibold">{s.label}</span>
-                {s.noGps && <span className="rounded bg-slate-700 px-1.5 text-sm text-slate-300">sem GPS</span>}
+                {s.noGps && <span className="rounded bg-slate-700 px-1.5 text-base text-slate-300">sem GPS</span>}
               </div>
               <div className="font-mono text-lg text-slate-300">
                 {formatTime(s.t)}

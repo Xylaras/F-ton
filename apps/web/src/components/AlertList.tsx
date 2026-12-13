@@ -26,7 +26,7 @@ export default function AlertList({ alerts, selectedId, flashId, onSelect }: Pro
       <div className="flex flex-1 items-center justify-center p-6 text-center">
         <div>
           <p className="text-2xl font-semibold text-slate-300">Nenhuma emergência ativa</p>
-          <p className="mt-2 text-lg text-slate-500">Novos alertas aparecem aqui sem recarregar.</p>
+          <p className="mt-2 text-lg text-slate-400">Novos alertas aparecem aqui sem recarregar.</p>
         </div>
       </div>
     );
@@ -57,7 +57,7 @@ export default function AlertList({ alerts, selectedId, flashId, onSelect }: Pro
                 <ViaBadge alert={a} />
                 <span>chegou em {formatDuration(latencyMs(a))}</span>
               </div>
-              <div className="mt-1 text-base text-slate-500">
+              <div className="mt-1 text-base text-slate-400">
                 recebido às {formatTime(a.received_at)}
                 {a.lat === null || a.lon === null ? " · sem localização" : ""}
               </div>

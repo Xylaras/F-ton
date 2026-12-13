@@ -14,7 +14,7 @@ import { canAdvance, updateAlertStatus, withStatus } from "@/lib/dispatch";
 // Leaflet lê window ao ser importado: só no navegador.
 const AlertMap = dynamic(() => import("@/components/AlertMap"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-xl text-slate-500">Carregando mapa…</div>,
+  loading: () => <div className="flex h-full items-center justify-center text-xl text-slate-400">Carregando mapa…</div>,
 });
 
 /** ?demo=1 na URL mostra alertas falsos locais (nada é gravado no banco). */
@@ -173,7 +173,7 @@ export default function Dashboard() {
             onChangeStatus={(status) => void changeStatus(selected, status)}
           />
         ) : (
-          <div className="flex h-full items-center justify-center p-6 text-center text-2xl text-slate-500">
+          <div className="flex h-full items-center justify-center p-6 text-center text-2xl text-slate-400">
             Selecione uma emergência na lista ou no mapa
           </div>
         )}

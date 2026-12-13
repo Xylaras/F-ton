@@ -83,5 +83,20 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 
 **Pendente:** conferir no projetor 1920×1080 (C7).
 
+### C7 — revisão para o projetor (parte da C feita; falta a parte com a D)
+- Contraste: textos informativos de `slate-500` para `slate-400` (horários, rótulos, estados vazios). Cinza escuro só nos botões desativados.
+- "sem GPS" na linha do tempo e número da legenda maiores; botões de zoom do Leaflet maiores e escuros.
+- Conta do layout em 1920×1080: normal → lista 504 px | mapa ~990 px | detalhe 422 px; modo apresentação → 461 | ~1040 | 422.
+- Trilha D: até agora só os provisórios (`KpPanel` "Kp: carregando", `/simulacao` "Simulador em construção"). A revisão conjunta fica para quando a D publicar as versões finais.
+
+**Roteiro no projetor (humano, a 5 m):**
+1. F11 (tela cheia) em http://localhost:3000 ou https://f-ton.vercel.app/; clicar "Ativar som".
+2. Ler de 5 m: tipo, status, "MESH · N saltos", "chegou em X s", horários da linha do tempo. Se algo não dá para ler, ligar "Modo apresentação".
+3. Inserir um alerta (SQL da C2 ou `npm run seed` em `scripts/`): bipe audível na sala, alerta selecionado sozinho, cartão brilhando, mapa enquadrando.
+4. Mapa: as ruas estão visíveis (projetor costuma lavar tons escuros)? Linha ciano e bolinhas numeradas bem visíveis?
+5. "Despachar equipe" → azul; "Marcar resgatado" → verde apagado; conferir no celular da vítima o ACK.
+6. Cabeçalho com o Kp final da D: cabe sem quebrar linha? Cores combinam com o tema?
+7. Aba "Simulação": layout da D legível no mesmo tema.
+
 ### Próximas
-- C7 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
+- Ajustes que saírem do roteiro acima. detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.

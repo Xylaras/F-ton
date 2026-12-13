@@ -27,7 +27,7 @@ export default function MapLegend() {
           Caminho na malha
         </li>
         <li className="flex items-center gap-2">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-xs font-extrabold text-slate-950">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-sm font-extrabold text-slate-950">
             1
           </span>
           Celular que repassou

@@ -91,3 +91,19 @@ body {
 .marker-pending {
   animation: marker-blink 1.2s ease-in-out infinite;
 }
+
+/* Botões de zoom maiores: clicáveis no telão. */
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: 2.5rem;
+  height: 2.5rem;
+  line-height: 2.5rem;
+  font-size: 1.6rem;
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+.leaflet-bar a:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
