@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { AlertRow, AlertStatus } from "@/core/types";
 import { latencyMs } from "@/core/helpers";
 import ViaBadge from "@/components/ViaBadge";
@@ -11,10 +12,62 @@ import {
   STATUS_LABEL,
   TYPE_COLOR,
   TYPE_LABEL,
-  formatCoord,
   formatDuration,
+  formatLatLon,
   formatTime,
+  googleMapsUrl,
 } from "@/lib/alertFormat";
+
+/** Coordenadas selecionáveis + "Copiar" + "Abrir no Google Maps". */
+function Coordinates({ lat, lon }: { lat: number; lon: number }) {
+  const text = formatLatLon(lat, lon);
+  const [copy, setCopy] = useState<"idle" | "ok" | "erro">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopy("ok");
+    } catch {
+      setCopy("erro");
+    }
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopy("idle"), 2000);
+  }
+
+  return (
+    <>
+      <span className="select-all font-mono">{text}</span>
+      <span className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className={`rounded-lg px-3 py-1.5 text-lg font-semibold transition-colors ${
+            copy === "ok"
+              ? "bg-emerald-600 text-white"
+              : copy === "erro"
+                ? "bg-red-700 text-white"
+                : "bg-slate-800 text-slate-100 hover:bg-slate-700"
+          }`}
+        >
+          {copy === "ok" ? "Copiado!" : copy === "erro" ? "Não foi possível copiar" : "Copiar"}
+        </button>
+        <a
+          href={googleMapsUrl(lat, lon)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-lg bg-slate-800 px-3 py-1.5 text-lg font-semibold text-cyan-300 transition-colors hover:bg-slate-700"
+        >
+          Abrir no Google Maps ↗
+        </a>
+      </span>
+    </>
+  );
+}
 
 interface Props {
   alert: AlertRow;
@@ -61,11 +114,11 @@ export default function AlertDetail({ alert, busy, error, onChangeStatus }: Prop
           <Field label="Localização">
             {hasPos ? (
               <>
-                <span className="font-mono">
-                  {formatCoord(alert.lat as number)}, {formatCoord(alert.lon as number)}
+                <Coordinates lat={alert.lat as number} lon={alert.lon as number} />
+                <span className="mt-1 block text-lg text-slate-400">
+                  {alert.acc_m !== null && <span className="text-slate-300">± {alert.acc_m} m · </span>}
+                  {LOC_SRC_LABEL[alert.loc_src]}
                 </span>
-                {alert.acc_m !== null && <span className="ml-2 text-slate-300">± {alert.acc_m} m</span>}
-                <span className="block text-lg text-slate-400">{LOC_SRC_LABEL[alert.loc_src]}</span>
               </>
             ) : (
               <span className="text-amber-300">Sem localização</span>

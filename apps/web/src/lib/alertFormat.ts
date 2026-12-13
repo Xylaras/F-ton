@@ -52,7 +52,11 @@ export const LOC_SRC_LABEL: Record<LocationSource, string> = {
   NONE: "sem localização",
 };
 
-const coordFmt = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
-export function formatCoord(v: number): string {
-  return coordFmt.format(v);
+/** "lat, lon" com ponto decimal: cola direto na busca do Google Maps. */
+export function formatLatLon(lat: number, lon: number): string {
+  return `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+}
+
+export function googleMapsUrl(lat: number, lon: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
 }
