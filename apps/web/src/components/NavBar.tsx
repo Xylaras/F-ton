@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ThemeToggle from "@/components/ThemeToggle";
 
 /** `right`: conteúdo do lado direito do cabeçalho (o <KpPanel /> da trilha D, vindo do layout). */
 export default function NavBar({ right }: { right?: ReactNode }) {
@@ -38,7 +39,10 @@ export default function NavBar({ right }: { right?: ReactNode }) {
           </Link>
         )}
       </div>
-      <div className="ml-auto flex items-center text-lg">{right}</div>
+      <div className="ml-auto flex items-center gap-4 text-lg">
+        {right}
+        <ThemeToggle />
+      </div>
     </header>
   );
 }

@@ -263,3 +263,70 @@ body {
 .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
+
+/* ---------- Tema claro: "carta de operações de dia" ----------
+   Papel azulado e frio de mapa de campo (não creme), tinta azul-marinho, linhas
+   visíveis no lugar de sombras. A escala slate é invertida: todo o app (painel,
+   clima, simulador) muda junto. O escuro continua o padrão. */
+html.tema-claro {
+  --background: #e6ecf2;
+  --foreground: #0b1b2e;
+  color-scheme: light;
+  --color-slate-50: #06121f;
+  --color-slate-100: #0b1b2e; /* tinta */
+  --color-slate-200: #1c2e45;
+  --color-slate-300: #2f435c;
+  --color-slate-400: #3f5168; /* texto secundário */
+  --color-slate-500: #5f7189;
+  --color-slate-600: #8899ad;
+  --color-slate-700: #a9b8c9;
+  --color-slate-800: #c5d1de; /* linhas */
+  --color-slate-900: #fbfcfe; /* cartões */
+  --color-slate-950: #e6ecf2; /* página */
+}
+
+/* Destaques pensados para fundo escuro (tons 200–400) ficam pálidos no claro:
+   no tema claro usam o tom escuro da mesma cor. */
+html.tema-claro :is(.text-cyan-200, .text-cyan-300, .text-cyan-400) { color: #0e7490; }
+html.tema-claro :is(.text-red-200, .text-red-300, .text-red-400) { color: #b91c1c; }
+html.tema-claro :is(.text-amber-200, .text-amber-300, .text-amber-400) { color: #b45309; }
+html.tema-claro :is(.text-yellow-200, .text-yellow-300) { color: #a16207; }
+html.tema-claro :is(.text-orange-200, .text-orange-300) { color: #c2410c; }
+html.tema-claro :is(.text-rose-200, .text-rose-300) { color: #be123c; }
+html.tema-claro :is(.text-violet-300, .text-violet-400) { color: #6d28d9; }
+html.tema-claro :is(.text-emerald-300, .text-emerald-400) { color: #047857; }
+
+/* Texto escuro sobre botões e selos coloridos continua escuro. */
+html.tema-claro .text-slate-950 { color: #0b1b2e; }
+
+/* Branco sobre fundo neutro (títulos, aba ativa) vira tinta; sobre cor viva continua branco. */
+html.tema-claro .text-white:not([class*="bg-red-"]):not([class*="bg-blue-"]):not([class*="bg-emerald-"]):not([class*="bg-cyan-"]):not([class*="bg-amber-"]):not([class*="bg-rose-"]):not([class*="bg-violet-"]) {
+  color: #0b1b2e;
+}
+
+/* Fundos muito escuros de selo/erro viram tons suaves no claro. */
+html.tema-claro .bg-red-950 { background-color: #fde8e8; }
+html.tema-claro .bg-emerald-900 { background-color: #d7f3e6; }
+
+/* Controles do mapa no tema claro. */
+html.tema-claro .maplibregl-map {
+  background: #eef2f7;
+}
+html.tema-claro .maplibregl-ctrl-group {
+  background: #ffffff !important;
+  border-color: #cbd5e1;
+}
+html.tema-claro .maplibregl-ctrl-group button + button {
+  border-top-color: #cbd5e1 !important;
+}
+html.tema-claro .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+html.tema-claro .maplibregl-ctrl-attrib-button {
+  filter: none;
+}
+html.tema-claro .maplibregl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #475569 !important;
+}
+html.tema-claro .maplibregl-ctrl-attrib a {
+  color: #0e7490 !important;
+}

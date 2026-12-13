@@ -15,14 +15,14 @@ import {
 import type { AlertRow } from "@/core/types";
 import { TYPE_COLOR, TYPE_LABEL } from "@/lib/alertFormat";
 import { focarAviso, limparFoco, useFocoClima } from "@/lib/climaFoco";
+import { useTema, type Tema } from "@/lib/theme";
 
 /**
- * Mapa 3D do painel: MapLibre + OpenFreeMap (grátis, sem chave), estilo escuro,
+ * Mapa 3D do painel: MapLibre + OpenFreeMap (grátis, sem chave), estilo escuro ou claro (tema),
  * prédios em 3D e câmera inclinada. A camada de avisos do INMET lê o mesmo
  * estado (`climaFoco`) que a trilha D publica no cabeçalho.
  */
 
-const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
 /** Centro padrão: Praça da Sé (mesmo centro do simulador). */
 const DEFAULT_VIEW = { longitude: -46.6333, latitude: -23.5505, zoom: 15.2, pitch: 0, bearing: 0 };
 /** O 3D (prédios + câmera inclinada) só entra a partir deste zoom: um pouco mais perto que a vista inicial. */
@@ -31,8 +31,6 @@ const PITCH_3D = 55;
 /** Zoom ao clicar numa pessoa: bem de perto (dentro da faixa do 3D). */
 const FOCUS_ZOOM = 17.5;
 const HOP_COLOR = "#22d3ee"; // cyan-400
-/** Prédios entram acima das ruas e abaixo dos nomes das ruas. */
-const LABELS_BEFORE = "highway_name_other";
 
 interface Props {
   alerts: AlertRow[];
@@ -64,24 +62,62 @@ function circlePolygon(lon: number, lat: number, radiusM: number, steps = 64): G
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
+type LabelTweak = { ids: string[]; color: string; size?: number };
+
 /**
- * O estilo escuro do OpenFreeMap traz os nomes quase pretos (rgb 80,78,78, tamanho 10).
- * Clareia e aumenta os rótulos para ler no telão; contorno escuro destaca do fundo.
+ * Estilo do mapa por tema (OpenFreeMap). `labelsBefore`: prédios entram acima das ruas
+ * e abaixo dos nomes das ruas. Os rótulos são ajustados para ler no telão: o estilo escuro
+ * traz os nomes quase pretos (rgb 80,78,78, tamanho 10).
  */
-const LABEL_TWEAKS: { ids: string[]; color: string; size?: number }[] = [
-  { ids: ["highway_name_other", "highway_name_motorway"], color: "#dbe4f0", size: 13 },
-  {
-    ids: ["place_other", "place_suburb", "place_village", "place_town", "place_city", "place_city_large", "place_state"],
-    color: "#eef2f8",
+const MAP_THEMES: Record<Tema, {
+  style: string;
+  labelsBefore: string;
+  buildings: [string, string, string];
+  halo: string;
+  /** Cor da linha da malha (ciano claro no escuro, ciano escuro no claro). */
+  hop: string;
+  hideLayers: string[];
+  labels: LabelTweak[];
+}> = {
+  escuro: {
+    style: "https://tiles.openfreemap.org/styles/dark",
+    labelsBefore: "highway_name_other",
+    buildings: ["#0f172a", "#1e293b", "#334155"],
+    halo: "#050a14",
+    hop: "#22d3ee",
+    hideLayers: [],
+    labels: [
+      { ids: ["highway_name_other", "highway_name_motorway"], color: "#dbe4f0", size: 13 },
+      {
+        ids: ["place_other", "place_suburb", "place_village", "place_town", "place_city", "place_city_large", "place_state"],
+        color: "#eef2f8",
+      },
+      { ids: ["water_name"], color: "#7dd3fc" },
+    ],
   },
-  { ids: ["water_name"], color: "#7dd3fc" },
-];
-function brightenLabels(map: MapLibreMap) {
-  for (const { ids, color, size } of LABEL_TWEAKS) {
+  claro: {
+    // "liberty": o estilo claro mais detalhado (parques, água, pontos de interesse).
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    labelsBefore: "road_one_way_arrow",
+    buildings: ["#d5dde7", "#b9c6d4", "#94a3b8"],
+    halo: "#ffffff",
+    hop: "#0e7490",
+    hideLayers: ["building-3d"], // o 3D do próprio estilo; usamos o nosso (com botão liga/desliga)
+    labels: [
+      { ids: ["highway-name-path", "highway-name-minor", "highway-name-major"], color: "#1c2e45", size: 13 },
+      { ids: ["label_other", "label_village", "label_town", "label_city", "label_city_capital", "label_state"], color: "#0b1b2e" },
+    ],
+  },
+};
+
+function tuneLabels(map: MapLibreMap, tema: Tema) {
+  const { labels, halo, hideLayers } = MAP_THEMES[tema];
+  for (const id of hideLayers) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+  for (const { ids, color, size } of labels) {
     for (const id of ids) {
       if (!map.getLayer(id)) continue;
       map.setPaintProperty(id, "text-color", color);
-      map.setPaintProperty(id, "text-halo-color", "#050a14");
+      map.setPaintProperty(id, "text-halo-color", halo);
       map.setPaintProperty(id, "text-halo-width", 1.6);
       map.setPaintProperty(id, "text-halo-blur", 0.5);
       if (size) map.setLayoutProperty(id, "text-size", size);
@@ -94,6 +130,10 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
   /** Pronto assim que o estilo é aplicado (o evento "load" espera todos os tiles e pode demorar muito). */
   const [ready, setReady] = useState(false);
   const [show3d, setShow3d] = useState(true);
+  const tema = useTema();
+  const mapTheme = MAP_THEMES[tema];
+  /** Última câmera: ao trocar de tema o mapa é recriado e volta para onde estava. */
+  const [view, setView] = useState(DEFAULT_VIEW);
   const [zoom, setZoom] = useState(DEFAULT_VIEW.zoom);
   const prevZoom = useRef(DEFAULT_VIEW.zoom);
   /** Inclinação da câmera para um zoom de destino (só com 3D ligado e de perto). */
@@ -189,6 +229,8 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
     const z = map.getZoom();
     setZoom(z);
     setPitch(map.getPitch());
+    const c = map.getCenter();
+    setView({ longitude: c.lng, latitude: c.lat, zoom: z, pitch: map.getPitch(), bearing: map.getBearing() });
     const crossedIn = prevZoom.current < MIN_3D_ZOOM && z >= MIN_3D_ZOOM;
     const crossedOut = prevZoom.current >= MIN_3D_ZOOM && z < MIN_3D_ZOOM;
     prevZoom.current = z;
@@ -238,12 +280,13 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
     <div className="relative h-full w-full" data-zoom={zoom.toFixed(1)} data-pitch={Math.round(pitch)} data-3d={show3d} data-ready={ready}>
       <Map
         ref={mapRef}
-        initialViewState={DEFAULT_VIEW}
-        mapStyle={STYLE_URL}
+        key={tema}
+        initialViewState={view}
+        mapStyle={mapTheme.style}
         maxPitch={70}
         style={{ width: "100%", height: "100%" }}
         onStyleData={(e) => {
-          brightenLabels(e.target);
+          tuneLabels(e.target, tema);
           setReady(true);
         }}
         onLoad={() => setReady(true)}
@@ -261,7 +304,7 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
           source="openmaptiles"
           source-layer="building"
           minzoom={MIN_3D_ZOOM}
-          beforeId={LABELS_BEFORE}
+          beforeId={mapTheme.labelsBefore}
           layout={{ visibility: show3d ? "visible" : "none" }}
           filter={["!=", ["get", "hide_3d"], true]}
           paint={{
@@ -269,9 +312,9 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
               "interpolate",
               ["linear"],
               ["get", "render_height"],
-              0, "#0f172a",
-              40, "#1e293b",
-              120, "#334155",
+              0, mapTheme.buildings[0],
+              40, mapTheme.buildings[1],
+              120, mapTheme.buildings[2],
             ],
             // Os prédios "crescem" do chão ao passar do zoom mínimo.
             "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], MIN_3D_ZOOM, 0, MIN_3D_ZOOM + 0.6, ["get", "render_height"]],
@@ -308,13 +351,13 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
             id="saltos-brilho"
             type="line"
             layout={{ "line-cap": "round", "line-join": "round" }}
-            paint={{ "line-color": HOP_COLOR, "line-width": 14, "line-opacity": 0.25, "line-blur": 6 }}
+            paint={{ "line-color": HOP_COLOR, "line-width": 14, "line-opacity": tema === "claro" ? 0.35 : 0.25, "line-blur": 6 }}
           />
           <Layer
             id="saltos-linha"
             type="line"
             layout={{ "line-cap": "round", "line-join": "round" }}
-            paint={{ "line-color": HOP_COLOR, "line-width": 5, "line-dasharray": [2, 1.5] }}
+            paint={{ "line-color": mapTheme.hop, "line-width": 5, "line-dasharray": [2, 1.5] }}
           />
         </Source>
 
