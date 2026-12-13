@@ -487,6 +487,11 @@ class MeshNode {
   private flushPendingUploads(): void {
     const id = this.snap.identity;
     if (!id) return;
+    // Tira da fila o que passou de PACKET_MAX_AGE_MS antes de enviar (a limpeza
+    // periódica roda só a cada 10 min): SOS vencido não vai para a central.
+    this.state = pruneExpired(this.state, this.ctx());
+    this.persist();
+    this.refreshCounts();
     for (const p of this.state.outbox) {
       if (p.kind !== 'SOS' || this.state.uploaded.includes(p.id) || this.state.ackStatus[p.id]) continue;
       void this.upload(p, p.origin === id.nodeId ? 'DIRETO' : 'MESH');
