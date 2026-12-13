@@ -381,7 +381,8 @@ class MeshNode {
     const bar = rest.indexOf('|');
     const sev = Number(rest.slice(0, bar));
     const packet = decodePacket(rest.slice(bar + 1));
-    if (bar < 0 || !isSeverity(sev) || !packet || packet.kind !== 'SOS') {
+    // Contrato v3: o nível antes do JSON corresponde ao `sev` do SOS embutido.
+    if (bar < 0 || !isSeverity(sev) || !packet || packet.kind !== 'SOS' || packet.sev !== sev) {
       this.log(`Aviso de suporte inválido de ${this.transport.label(peerId)}`);
       return;
     }
