@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# apps/web — Painel principal (trilha C)
 
-## Getting Started
+Next.js 16 (App Router) + TypeScript + Tailwind 4 + Supabase + Leaflet.
+As pastas da trilha D (`api/kp`, `simulacao`, `components/kp`, `components/sim`, `hooks/useKp.ts`, `lib/kp.ts`) e `src/core/` (gerado) não são editadas pela C.
 
-First, run the development server:
+## Rodar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # preencher NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+npm install
+npm run dev                  # http://localhost:3000
+npm run build                # obrigatório antes de cada commit
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Diário da trilha C
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### C1 — app, layout e navegação (commit d3db646, integrado na main)
+- App criado com create-next-app; dependências: `@supabase/supabase-js`, `leaflet`, `react-leaflet`, `zod@4`, `@types/leaflet`.
+- Tema escuro (slate-950, fonte base 18 px), `lang="pt-BR"`, navegação `Painel | Simulação` em `src/components/NavBar.tsx`, espaço à direita do cabeçalho para o `<KpPanel />` (C5).
+- `src/core/types.ts` gerado por `node scripts/sync-core.mjs`.
+- **Pendente:** deploy na Vercel (Root Directory = `apps/web` + as duas variáveis `NEXT_PUBLIC_*`), feito pelo humano com a conta dele.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### C2 — Supabase, useAlerts e lista (commit 35b5d36, no ramo trilha-c)
+- `src/lib/supabase.ts`: cliente do navegador, `persistSession: false`, criado sob demanda (build passa sem `.env.local`; a tela avisa "Supabase não configurado").
+- `src/hooks/useAlerts.ts`: 200 últimos por `received_at` + Realtime INSERT/UPDATE. Assina antes de buscar; junta por `id` (vence o `status_updated_at` mais novo). Expõe `connection`, `lastInsertId` (bipe na C6) e `applyLocal` (despacho otimista na C4).
+- `src/components/AlertList.tsx`: cartões com cor do tipo, status (Pendente pisca, Despachado azul, Resgatado verde apagado), selo `MESH · N saltos` / `DIRETO`, "chegou em X s", hora de recebimento.
+- `src/components/Dashboard.tsx`: três colunas (lista | mapa C3 | detalhe C4) e indicador Ao vivo / Conectando / Sem conexão.
+- `src/lib/alertFormat.ts`: rótulos, cores e formatação pt-BR. `alertLatencyMs` replica o `latencyMs` do mesh-core até `helpers.ts` chegar em `src/core`.
 
-## Learn More
+**Como testar:** com `.env.local` preenchido, `npm run dev`, depois no SQL Editor:
 
-To learn more about Next.js, take a look at the following resources:
+```sql
+insert into alerts (id, type, lat, lon, acc_m, loc_src, t0, via, origin_node, gateway_node, hops)
+values (gen_random_uuid(), 'TRAUMA', -23.5505, -46.6333, 15, 'GNSS', now() - interval '4 seconds', 'MESH', 'aaaa0001', 'cccc0003',
+'[{"node":"aaaa0001","name":"Celular A","t":0,"lat":-23.5505,"lon":-46.6333},{"node":"bbbb0002","name":"Celular B","t":0,"lat":null,"lon":null},{"node":"cccc0003","name":"Celular C","t":0,"lat":-23.551,"lon":-46.634}]');
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `update alerts set status='DESPACHADO', status_updated_at=now();` deixa o status azul na hora.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Pendente:** teste real com o Supabase (falta `.env.local`); trocar `alertLatencyMs` pelo `latencyMs` do core quando a trilha B publicar `helpers.ts`.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Próximas
+- C3 mapa · C4 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
