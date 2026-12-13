@@ -72,5 +72,16 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 
 **Pendente:** conferir o visual com o KpPanel final da D (C7).
 
+### C6 — polimento para o telão
+- **Bipe** (`src/hooks/useBeep.ts`, Web Audio): dois toques a cada alerta novo do Realtime. O navegador só libera som após um clique: botão "🔇 Ativar som" (pisca até ser ligado) no canto do mapa.
+- **Alerta novo**: é selecionado sozinho (o mapa enquadra) e o cartão brilha em vermelho por ~6 s.
+- **Modo apresentação**: botão no canto do mapa; troca a fonte base de 18 px para 22 px (classe `modo-apresentacao` no `<html>`), tudo cresce junto.
+- **Legenda** fixa no mapa (`src/components/MapLegend.tsx`): cores dos tipos, pendente pisca, caminho na malha, celular que repassou, precisão.
+- **Estados**: "Carregando emergências…", "Nenhuma emergência ativa", faixa vermelha "Sem conexão com o banco", aviso no mapa quando nenhum alerta tem localização.
+
+**Como testar:** `npm run dev`, abrir http://localhost:3000, clicar em "Ativar som" (toca um bipe de confirmação) e inserir um alerta pelo SQL da C2 ou `npm run seed` em `scripts/`: bipe + seleção automática + brilho no cartão. "Modo apresentação" aumenta tudo. Legenda e botões aparecem também em `?demo=1` (os alertas demo não bipam: não vêm do Realtime).
+
+**Pendente:** conferir no projetor 1920×1080 (C7).
+
 ### Próximas
-- C6 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
+- C7 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.

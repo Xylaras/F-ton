@@ -15,10 +15,12 @@ import {
 interface Props {
   alerts: AlertRow[];
   selectedId: string | null;
+  /** Último alerta chegado pelo Realtime: o cartão pisca em destaque por alguns segundos. */
+  flashId?: string | null;
   onSelect: (id: string) => void;
 }
 
-export default function AlertList({ alerts, selectedId, onSelect }: Props) {
+export default function AlertList({ alerts, selectedId, flashId, onSelect }: Props) {
   if (alerts.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center p-6 text-center">
@@ -43,7 +45,7 @@ export default function AlertList({ alerts, selectedId, onSelect }: Props) {
               aria-pressed={selected}
               className={`w-full rounded-xl border-l-8 ${color.border} bg-slate-900 p-4 text-left transition-colors hover:bg-slate-800 ${
                 selected ? "ring-2 ring-cyan-400" : ""
-              } ${a.status === "RESGATADO" ? "opacity-60" : ""}`}
+              } ${a.status === "RESGATADO" ? "opacity-60" : ""} ${a.id === flashId ? "card-new" : ""}`}
             >
               <div className="flex items-center justify-between gap-3">
                 <span className={`text-2xl font-bold ${color.text}`}>{TYPE_LABEL[a.type]}</span>

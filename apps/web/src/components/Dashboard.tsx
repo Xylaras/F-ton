@@ -1,10 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { AlertRow, AlertStatus } from "@/core/types";
 import AlertDetail from "@/components/AlertDetail";
 import AlertList from "@/components/AlertList";
+import MapLegend from "@/components/MapLegend";
+import { useBeep } from "@/hooks/useBeep";
 import { useAlerts, type AlertsConnection } from "@/hooks/useAlerts";
 import { buildDemoAlerts } from "@/lib/demoAlerts";
 import { canAdvance, updateAlertStatus, withStatus } from "@/lib/dispatch";
@@ -39,8 +41,29 @@ export default function Dashboard() {
   const [demoStatus, setDemoStatus] = useState<Record<string, AlertRow>>({});
   const demoAlerts = useMemo(() => demoBase.map((a) => demoStatus[a.id] ?? a), [demoBase, demoStatus]);
   const alerts = useMemo(() => (demo ? [...demoAlerts, ...live.alerts] : live.alerts), [demo, demoAlerts, live.alerts]);
-  const { connection, error, applyLocal } = live;
+  const { connection, error, applyLocal, lastInsertId } = live;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const sound = useBeep();
+  const [presentation, setPresentation] = useState(false);
+
+  // Alerta novo pelo Realtime: seleciona sozinho (o mapa enquadra) e destaca o cartão.
+  const [seenInsertId, setSeenInsertId] = useState(lastInsertId);
+  if (lastInsertId !== seenInsertId) {
+    setSeenInsertId(lastInsertId);
+    if (lastInsertId) setSelectedId(lastInsertId);
+  }
+
+  // Bipe a cada alerta novo (só toca depois de "Ativar som").
+  const { beep } = sound;
+  useEffect(() => {
+    if (lastInsertId) beep();
+  }, [lastInsertId, beep]);
+
+  function togglePresentation() {
+    const next = !presentation;
+    document.documentElement.classList.toggle("modo-apresentacao", next);
+    setPresentation(next);
+  }
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dispatchError, setDispatchError] = useState<{ id: string; message: string } | null>(null);
   const selected = alerts.find((a) => a.id === selectedId) ?? null;
@@ -89,12 +112,56 @@ export default function Dashboard() {
             Defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY em apps/web/.env.local.
           </p>
         ) : (
-          <AlertList alerts={alerts} selectedId={selectedId} onSelect={setSelectedId} />
+          <>
+            {connection === "erro" && (
+              <p className="m-3 rounded-lg bg-red-950 px-4 py-3 text-lg text-red-200">
+                Sem conexão com o banco{error ? `: ${error}` : ""}. Tentando de novo… (recarregue a página se não voltar)
+              </p>
+            )}
+            {connection === "conectando" && alerts.length === 0 ? (
+              <p className="p-6 text-center text-xl text-slate-400">Carregando emergências…</p>
+            ) : (
+              <AlertList alerts={alerts} selectedId={selectedId} flashId={lastInsertId} onSelect={setSelectedId} />
+            )}
+          </>
         )}
       </aside>
 
       <section className="relative min-h-0 bg-slate-900">
         <AlertMap alerts={alerts} selected={selected} onSelect={setSelectedId} />
+
+        <div className="absolute right-3 top-3 z-[1000] flex gap-2">
+          <button
+            type="button"
+            onClick={() => (sound.enabled ? sound.disable() : void sound.enable())}
+            aria-pressed={sound.enabled}
+            className={`rounded-lg px-4 py-2 text-lg font-semibold shadow-lg transition-colors ${
+              sound.enabled
+                ? "bg-emerald-600 text-white hover:bg-emerald-500"
+                : "animate-pulse bg-amber-500 text-slate-950 hover:bg-amber-400"
+            }`}
+          >
+            {sound.enabled ? "🔊 Som ligado" : "🔇 Ativar som"}
+          </button>
+          <button
+            type="button"
+            onClick={togglePresentation}
+            aria-pressed={presentation}
+            className={`rounded-lg px-4 py-2 text-lg font-semibold shadow-lg transition-colors ${
+              presentation ? "bg-cyan-500 text-slate-950 hover:bg-cyan-400" : "bg-slate-800 text-slate-100 hover:bg-slate-700"
+            }`}
+          >
+            {presentation ? "Sair da apresentação" : "Modo apresentação"}
+          </button>
+        </div>
+
+        {alerts.length > 0 && !alerts.some((a) => a.lat !== null && a.lon !== null) && (
+          <div className="pointer-events-none absolute inset-x-0 top-20 z-[1000] mx-auto w-fit rounded-xl bg-slate-950/90 px-6 py-3 text-xl text-amber-300">
+            Nenhuma emergência com localização para mostrar no mapa
+          </div>
+        )}
+
+        <MapLegend />
       </section>
 
       <aside className="min-h-0 overflow-y-auto overflow-x-hidden border-l border-slate-800">
