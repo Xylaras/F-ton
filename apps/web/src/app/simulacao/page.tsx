@@ -73,8 +73,7 @@ export default function SimulacaoPage() {
     <div className="mx-auto w-full max-w-[1600px] space-y-6 p-6 lg:p-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-semibold uppercase tracking-[0.2em] text-cyan-300">Laboratório da malha</p>
-          <h1 className="mt-1 text-4xl font-black text-white">Simulação de entrega do SOS</h1>
+          <h1 className="font-display text-5xl font-bold text-white">Simulação de entrega do SOS</h1>
           <p className="mt-2 max-w-3xl text-slate-400">Veja o alerta saltar entre celulares até encontrar um aparelho com internet.</p>
         </div>
         <div className="flex flex-wrap gap-4 text-sm text-slate-300">

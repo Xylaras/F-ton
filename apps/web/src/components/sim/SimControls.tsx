@@ -31,7 +31,7 @@ export default function SimControls({ params, playing, canPlay, onChange, onRun,
         return (
           <label key={key} className="block">
             <span className="mb-2 flex justify-between gap-3 text-sm font-semibold text-slate-300">
-              {label}<output className="font-mono text-cyan-300">{format ? format(value) : value}</output>
+              {label}<output className="tabular-nums text-cyan-300">{format ? format(value) : value}</output>
             </span>
             <input
               className="w-full accent-cyan-400"
@@ -47,14 +47,14 @@ export default function SimControls({ params, playing, canPlay, onChange, onRun,
         );
       })}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onRun} className="rounded-lg bg-cyan-500 px-4 py-2.5 font-bold text-slate-950 hover:bg-cyan-400">
+        <button type="button" onClick={onRun} className="press rounded-lg bg-cyan-500 px-4 py-2.5 font-bold text-slate-950 hover:bg-cyan-400">
           Executar
         </button>
-        <button type="button" onClick={onTogglePlay} disabled={!canPlay} className="rounded-lg border border-slate-700 px-4 py-2.5 font-bold text-slate-100 hover:bg-slate-800 disabled:opacity-40">
+        <button type="button" onClick={onTogglePlay} disabled={!canPlay} className="press rounded-lg border border-slate-700 px-4 py-2.5 font-bold text-slate-100 hover:bg-slate-800 disabled:opacity-40">
           {playing ? "Pausar" : "Reproduzir"}
         </button>
       </div>
-      <button type="button" onClick={onPitch} className="w-full rounded-lg border border-amber-400/50 bg-amber-400/10 px-4 py-2 text-sm font-bold text-amber-200 hover:bg-amber-400/20">
+      <button type="button" onClick={onPitch} className="press w-full rounded-lg border border-amber-400/50 bg-amber-400/10 px-4 py-2 text-sm font-bold text-amber-200 hover:bg-amber-400/20">
         Cenário do pitch
       </button>
     </aside>

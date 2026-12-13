@@ -53,23 +53,28 @@ export default function AlertList({
               type="button"
               onClick={() => onSelect(a.id)}
               aria-pressed={selected}
-              className={`w-full rounded-xl border-l-8 ${color.border} bg-slate-900 p-4 text-left transition-colors hover:bg-slate-800 ${
-                selected ? "ring-2 ring-cyan-400" : ""
-              } ${a.status === "RESGATADO" ? "opacity-60" : ""} ${a.id === flashId ? "card-new" : ""}`}
+              className={`press group relative w-full overflow-hidden rounded-xl border bg-slate-900 py-3 pl-5 pr-4 text-left hover:bg-slate-800/80 ${
+                selected ? "border-cyan-400/70 bg-slate-800/80 shadow-[0_0_0_1px_rgba(70,210,240,0.35)]" : "border-slate-800"
+              } ${a.status === "PENDENTE" ? "card-sinal" : ""} ${a.status === "RESGATADO" ? "opacity-70" : ""} ${
+                a.id === flashId ? "card-new" : ""
+              }`}
             >
+              {/* Faixa lateral na cor do tipo de emergência. */}
+              <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${color.bg}`} />
               <div className="flex items-center justify-between gap-3">
-                <span className={`text-2xl font-bold ${color.text}`}>{TYPE_LABEL[a.type]}</span>
-                <span className={`rounded-md px-2 py-0.5 text-base font-bold uppercase ${STATUS_BADGE[a.status]}`}>
+                <span className={`font-display text-3xl font-bold leading-none ${color.text}`}>{TYPE_LABEL[a.type]}</span>
+                <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold ${STATUS_BADGE[a.status]}`}>
+                  {a.status === "PENDENTE" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}
                   {STATUS_LABEL[a.status]}
                 </span>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg text-slate-300">
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-slate-300">
                 <ViaBadge alert={a} />
                 <span>chegou em {formatDuration(latencyMs(a))}</span>
               </div>
-              <div className="mt-1 text-base text-slate-400">
-                recebido às {formatTime(a.received_at)}
-                {a.lat === null || a.lon === null ? " · sem localização" : ""}
+              <div className="mt-1 text-sm text-slate-500">
+                Recebido às {formatTime(a.received_at)}
+                {a.lat === null || a.lon === null ? ", sem localização" : ""}
               </div>
             </button>
           </li>

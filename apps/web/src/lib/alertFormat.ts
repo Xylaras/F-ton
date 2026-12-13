@@ -20,9 +20,9 @@ export const STATUS_LABEL: Record<AlertStatus, string> = {
 };
 
 export const STATUS_BADGE: Record<AlertStatus, string> = {
-  PENDENTE: "bg-red-600 text-white animate-pulse",
-  DESPACHADO: "bg-blue-600 text-white",
-  RESGATADO: "bg-emerald-900 text-emerald-300",
+  PENDENTE: "bg-red-500/15 text-red-300 ring-1 ring-red-500/50",
+  DESPACHADO: "bg-blue-500/15 text-blue-200 ring-1 ring-blue-400/40",
+  RESGATADO: "bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30",
 };
 
 const num1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });

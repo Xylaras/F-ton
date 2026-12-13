@@ -44,7 +44,6 @@ export default function Dashboard() {
   const { connection, error, applyLocal, lastInsertId } = live;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const sound = useBeep();
-  const [presentation, setPresentation] = useState(false);
 
   // Alerta novo pelo Realtime: seleciona sozinho (o mapa enquadra) e destaca o cartão.
   const [seenInsertId, setSeenInsertId] = useState(lastInsertId);
@@ -59,11 +58,6 @@ export default function Dashboard() {
     if (lastInsertId) beep();
   }, [lastInsertId, beep]);
 
-  function togglePresentation() {
-    const next = !presentation;
-    document.documentElement.classList.toggle("modo-apresentacao", next);
-    setPresentation(next);
-  }
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dispatchError, setDispatchError] = useState<{ id: string; message: string } | null>(null);
   const selected = alerts.find((a) => a.id === selectedId) ?? null;
@@ -105,37 +99,47 @@ export default function Dashboard() {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[clamp(20rem,24vw,28rem)_minmax(0,1fr)_clamp(18rem,22vw,26rem)]">
       <aside className="flex min-h-0 flex-col border-r border-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Lista de alertas">
-            {demo && <span className="mr-1 rounded bg-amber-500 px-2 py-0.5 text-base font-bold text-slate-950">DEMO</span>}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={aba === "ativas"}
-              onClick={() => setAba("ativas")}
-              className={`rounded-lg px-3 py-1 text-xl font-bold transition-colors ${
-                aba === "ativas" ? "bg-slate-800 text-white" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Emergências <span className="text-slate-400">({ativas.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={aba === "registros"}
-              onClick={() => setAba("registros")}
-              className={`rounded-lg px-3 py-1 text-base font-semibold transition-colors ${
-                aba === "registros" ? "bg-slate-800 text-white" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Registros <span className="text-slate-500">({registros.length})</span>
-            </button>
-            {pending > 0 && <span className="ml-1 text-lg font-bold text-red-400">{pending} {pending === 1 ? "pendente" : "pendentes"}</span>}
+        <div className="flex flex-col gap-2 border-b border-slate-800 px-4 pb-3 pt-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-bold">
+              {demo && <span className="mr-2 rounded-md bg-amber-400 px-2 py-0.5 align-middle text-sm text-slate-950">Demo</span>}
+              {pending > 0 ? (
+                <span className="text-red-300">
+                  {pending} aguardando equipe
+                </span>
+              ) : (
+                <span className="text-slate-300">Sem pendências</span>
+              )}
+            </h2>
+            <span className="flex items-center gap-2 text-sm text-slate-400" title={error ?? undefined}>
+              <span className={`h-2.5 w-2.5 rounded-full ${conn.dot}`} />
+              {conn.text}
+            </span>
           </div>
-          <span className="flex items-center gap-2 text-base text-slate-300" title={error ?? undefined}>
-            <span className={`h-3 w-3 rounded-full ${conn.dot}`} />
-            {conn.text}
-          </span>
+          <div className="flex gap-1 rounded-xl bg-slate-900 p-1" role="tablist" aria-label="Lista de alertas">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={aba === "ativas"}
+                onClick={() => setAba("ativas")}
+                className={`press flex-1 rounded-lg px-3 py-1.5 text-lg font-semibold ${
+                  aba === "ativas" ? "bg-slate-700/80 text-white shadow-sm" : "text-slate-400 hover:text-slate-100"
+                }`}
+              >
+                Emergências <span className={aba === "ativas" ? "text-slate-300" : "text-slate-500"}>{ativas.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={aba === "registros"}
+                onClick={() => setAba("registros")}
+                className={`press flex-1 rounded-lg px-3 py-1.5 text-lg font-semibold ${
+                  aba === "registros" ? "bg-slate-700/80 text-white shadow-sm" : "text-slate-400 hover:text-slate-100"
+                }`}
+              >
+                Registros <span className={aba === "registros" ? "text-slate-300" : "text-slate-500"}>{registros.length}</span>
+              </button>
+          </div>
         </div>
         {connection === "sem-config" && !demo ? (
           <p className="p-6 text-lg text-amber-300">
@@ -168,33 +172,28 @@ export default function Dashboard() {
       <section className="relative min-h-0 bg-slate-900">
         <AlertMap alerts={noMapa} selected={selected} onSelect={setSelectedId} />
 
-        <div className="absolute right-3 top-3 z-[1000] flex gap-2">
-          <button
-            type="button"
-            onClick={() => (sound.enabled ? sound.disable() : void sound.enable())}
-            aria-pressed={sound.enabled}
-            className={`rounded-lg px-4 py-2 text-lg font-semibold shadow-lg transition-colors ${
-              sound.enabled
-                ? "bg-emerald-600 text-white hover:bg-emerald-500"
-                : "animate-pulse bg-amber-500 text-slate-950 hover:bg-amber-400"
-            }`}
-          >
-            {sound.enabled ? "🔊 Som ligado" : "🔇 Ativar som"}
-          </button>
-          <button
-            type="button"
-            onClick={togglePresentation}
-            aria-pressed={presentation}
-            className={`rounded-lg px-4 py-2 text-lg font-semibold shadow-lg transition-colors ${
-              presentation ? "bg-cyan-500 text-slate-950 hover:bg-cyan-400" : "bg-slate-800 text-slate-100 hover:bg-slate-700"
-            }`}
-          >
-            {presentation ? "Sair da apresentação" : "Modo apresentação"}
-          </button>
-        </div>
+        {/* Som: ícone pequeno no canto. Navegadores só tocam áudio depois de um clique. */}
+        <button
+          type="button"
+          onClick={() => (sound.enabled ? sound.disable() : void sound.enable())}
+          aria-pressed={sound.enabled}
+          aria-label={sound.enabled ? "Desligar som de alerta" : "Ligar som de alerta"}
+          title={sound.enabled ? "Som de alerta ligado" : "Ligar som de alerta"}
+          className={`press absolute right-3 top-3 z-[1000] flex h-9 w-9 items-center justify-center rounded-full border shadow-lg ${
+            sound.enabled
+              ? "border-emerald-400/50 bg-slate-900/90 text-emerald-300 hover:bg-slate-800"
+              : "border-amber-400/60 bg-slate-900/90 text-amber-300 hover:bg-slate-800"
+          }`}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" />
+            {sound.enabled ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+          </svg>
+          {!sound.enabled && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400" />}
+        </button>
 
         {alerts.length > 0 && !alerts.some((a) => a.lat !== null && a.lon !== null) && (
-          <div className="pointer-events-none absolute inset-x-0 top-20 z-[1000] mx-auto w-fit rounded-xl bg-slate-950/90 px-6 py-3 text-xl text-amber-300">
+          <div className="pointer-events-none absolute inset-x-0 top-16 z-[1000] mx-auto w-fit rounded-xl border border-slate-700 bg-slate-950/90 px-5 py-2.5 text-lg text-amber-200 shadow-lg">
             Nenhuma emergência com localização para mostrar no mapa
           </div>
         )}
@@ -211,8 +210,8 @@ export default function Dashboard() {
             onChangeStatus={(status) => void changeStatus(selected, status)}
           />
         ) : (
-          <div className="flex h-full items-center justify-center p-6 text-center text-2xl text-slate-400">
-            Selecione uma emergência na lista ou no mapa
+          <div className="flex h-full items-center justify-center p-8 text-center text-xl text-slate-500">
+            Escolha uma emergência na lista ou no mapa para ver os detalhes e despachar a equipe.
           </div>
         )}
       </aside>

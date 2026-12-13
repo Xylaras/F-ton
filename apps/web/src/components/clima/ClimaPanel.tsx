@@ -42,7 +42,7 @@ function Aviso({ aviso, onOpen }: { aviso: AvisoInmet; onOpen: (aviso: AvisoInme
         type="button"
         onClick={() => onOpen(aviso)}
         title={aviso.area ? "Ver a área no mapa" : "Aviso sem área informada pelo INMET"}
-        className={`block w-full rounded-lg border p-3 text-left transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-300 ${NIVEL_CLASSE[aviso.nivel]}`}
+        className={`press block w-full rounded-lg border p-3 text-left hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-300 ${NIVEL_CLASSE[aviso.nivel]}`}
       >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <strong className="text-base">
@@ -53,12 +53,12 @@ function Aviso({ aviso, onOpen }: { aviso: AvisoInmet; onOpen: (aviso: AvisoInme
         </span>
       </div>
       <p className="mt-1 text-xs">
-        {aviso.afetaLocal && <b className="mr-1 rounded bg-white/15 px-1">ATINGE A REGIÃO</b>}
-        {aviso.futuro && <b className="mr-1 rounded bg-white/10 px-1">PREVISTO</b>}
+        {aviso.afetaLocal && <b className="mr-1 rounded bg-white/15 px-1">Atinge a região</b>}
+        {aviso.futuro && <b className="mr-1 rounded bg-white/10 px-1">Previsto</b>}
         {aviso.estados.join(", ")}
       </p>
       {aviso.riscos && <p className="mt-1 text-xs text-slate-200">{aviso.riscos}</p>}
-      {aviso.area && <p className="mt-1 text-xs font-semibold opacity-80">Ver no mapa →</p>}
+      {aviso.area && <p className="mt-1 text-xs font-semibold underline underline-offset-2 opacity-80">Ver no mapa</p>}
       </button>
     </li>
   );
@@ -119,7 +119,7 @@ export default function ClimaPanel() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-200 hover:border-cyan-400/60"
+        className="press flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-semibold text-slate-200 hover:border-cyan-400/60 hover:bg-slate-800"
       >
         {!data ? (
           <span className="text-slate-400">{error ? "Clima indisponível" : "Clima…"}</span>
@@ -149,7 +149,7 @@ export default function ClimaPanel() {
         aria-pressed={visaoGeralAtiva}
         aria-label="Visão geral: todos os eventos em vigor no mapa"
         title={visaoGeralAtiva ? "Fechar visão geral" : "Visão geral: todos os eventos em vigor no mapa"}
-        className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
+        className={`press flex h-9 w-9 items-center justify-center rounded-lg border disabled:opacity-40 ${
           visaoGeralAtiva
             ? "border-cyan-400/70 bg-cyan-500/20 text-cyan-200"
             : "border-slate-700 bg-slate-800 text-slate-300 hover:border-cyan-400/60 hover:text-cyan-200"

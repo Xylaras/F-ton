@@ -1,17 +1,32 @@
 @import "tailwindcss";
 
-/* Tema da central de operações (trilha C). Sempre escuro: é para telão. */
+/* Tema da central de operações: "noite de apagão". Sempre escuro: é para telão. */
 :root {
-  --background: #020617; /* slate-950 */
-  --foreground: #f1f5f9; /* slate-100 */
+  --background: #0a1120; /* breu azul */
+  --foreground: #e8eef7;
   color-scheme: dark;
+}
+
+/* A escala slate vira um azul-noite: todo o app (painel, clima, simulador) muda junto. */
+@theme {
+  --color-slate-50: #f4f7fb;
+  --color-slate-100: #e8eef7;
+  --color-slate-200: #cdd7e6;
+  --color-slate-300: #a9b7cc;
+  --color-slate-400: #8796af;
+  --color-slate-500: #66768f;
+  --color-slate-600: #4a5970;
+  --color-slate-700: #2e3b52;
+  --color-slate-800: #1c283d;
+  --color-slate-900: #111b2d;
+  --color-slate-950: #0a1120;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-barlow);
+  --font-display: var(--font-barlow-condensed);
 }
 
 html {
@@ -19,10 +34,6 @@ html {
   font-size: 18px;
 }
 
-/* Modo apresentação (botão no mapa): tudo em rem cresce junto. */
-html.modo-apresentacao {
-  font-size: 22px;
-}
 
 /* Cartão de alerta recém-chegado: brilho vermelho por ~6 s. */
 @keyframes card-new {
@@ -36,13 +47,58 @@ html.modo-apresentacao {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-barlow), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Efeito de clique: o controle afunda um pouco ao ser pressionado. */
+.press {
+  transition:
+    transform 120ms ease-out,
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    color 150ms ease-out;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Foco visível só no teclado, em qualquer controle. */
+:where(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid #46d2f0;
+  outline-offset: 2px;
+}
+
+/* Cartão pendente: borda que "transmite" sinal, discreta. */
+@keyframes sinal {
+  0%, 100% { box-shadow: inset 4px 0 0 0 #ff4a3d, 0 0 0 0 rgba(255, 74, 61, 0); }
+  50% { box-shadow: inset 4px 0 0 0 #ff4a3d, 0 0 18px 0 rgba(255, 74, 61, 0.28); }
+}
+.card-sinal {
+  animation: sinal 2.4s ease-in-out infinite;
+}
+
+/* Barras de rolagem finas, no tom do tema. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2e3b52 transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ---------- Mapa (Leaflet) ---------- */
 .leaflet-container {
-  background: #0f172a; /* slate-900 enquanto os tiles carregam */
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: #111b2d; /* enquanto os tiles carregam */
+  font-family: var(--font-barlow), system-ui, sans-serif;
 }
 
 /* Tiles do OpenStreetMap escurecidos para o tema da central. */
@@ -53,12 +109,14 @@ body {
 .leaflet-tooltip {
   font-size: 1rem;
   font-weight: 600;
-  background: #0f172a;
-  color: #f1f5f9;
-  border: 1px solid #334155;
+  background: #111b2d;
+  color: #e8eef7;
+  border: 1px solid #2e3b52;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 .leaflet-tooltip-top::before {
-  border-top-color: #334155;
+  border-top-color: #2e3b52;
 }
 
 /* Número dentro da bolinha do salto: sem caixa, só o texto. */
@@ -66,9 +124,9 @@ body {
   background: transparent;
   border: none;
   box-shadow: none;
-  color: #020617;
+  color: #0a1120;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
   padding: 0;
 }
 .leaflet-tooltip.hop-label::before {
@@ -76,7 +134,7 @@ body {
 }
 
 .leaflet-control-attribution {
-  background: rgba(15, 23, 42, 0.8) !important;
+  background: rgba(10, 17, 32, 0.75) !important;
   color: #94a3b8 !important;
 }
 .leaflet-control-attribution a {
@@ -95,15 +153,25 @@ body {
 /* Botões de zoom maiores: clicáveis no telão. */
 .leaflet-touch .leaflet-bar a,
 .leaflet-bar a {
-  width: 2.5rem;
-  height: 2.5rem;
-  line-height: 2.5rem;
-  font-size: 1.6rem;
-  background: #0f172a;
-  color: #f1f5f9;
-  border-color: #334155;
+  width: 2.25rem;
+  height: 2.25rem;
+  line-height: 2.25rem;
+  font-size: 1.4rem;
+  background: #111b2d;
+  color: #e8eef7;
+  border-color: #2e3b52;
+  transition: background-color 150ms ease-out;
 }
 .leaflet-bar a:hover {
-  background: #1e293b;
+  background: #1c283d;
   color: #ffffff;
+}
+.leaflet-bar a:active {
+  background: #2e3b52;
+}
+.leaflet-bar {
+  border: 1px solid #2e3b52 !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
 }
