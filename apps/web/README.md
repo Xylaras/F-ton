@@ -102,8 +102,10 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 - Ajustes que saírem do roteiro acima. detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
 
 ### Mapa 3D (MapLibre + OpenFreeMap)
-- `src/components/AlertMap.tsx` trocou Leaflet por **MapLibre** (`maplibre-gl` + `@vis.gl/react-maplibre`), estilo escuro do **OpenFreeMap** (`https://tiles.openfreemap.org/styles/dark`, grátis, sem chave). Atribuição OpenFreeMap/OpenMapTiles/OpenStreetMap vem do estilo.
-- Câmera inclinada (55°), prédios em 3D com a altura real do OSM (`fill-extrusion`, tons azul-noite, entre as ruas e os nomes das ruas). Botão de bússola/inclinação no canto.
+- `src/components/AlertMap.tsx` trocou Leaflet por **MapLibre** (`maplibre-gl` 5 + `@vis.gl/react-maplibre`; o MapLibre 6 não carrega o worker no Turbopack e deixava o mapa vazio), estilo escuro do **OpenFreeMap** (`https://tiles.openfreemap.org/styles/dark`, grátis, sem chave). Atribuição OpenFreeMap/OpenMapTiles/OpenStreetMap vem do estilo.
+- 3D só de perto: a partir do zoom 16 os prédios "crescem" (altura real do OSM, tons azul-noite) e a câmera inclina para 55°; ao afastar, endireita. Botão "3D ligado/desligado" no canto inferior direito (mostra "· aproxime" quando ainda está longe).
+- Clicar numa pessoa (lista ou mapa) voa até a vítima no zoom 17,5; clicar de novo na mesma refaz o zoom.
+- O mapa fica pronto quando o estilo é aplicado (`onStyleData`): o evento `load` espera todos os tiles e travava o enquadramento.
 - Emergências: bolinhas com halo na cor do tipo; PENDENTE emite uma "onda" de SOS; selecionada maior com borda branca; RESGATADO apagada.
 - Saltos: linha ciano tracejada com brilho; bolinhas ciano numeradas; círculo de precisão `acc_m` como polígono.
 - Avisos do INMET: o mapa lê o mesmo estado da trilha D (`lib/climaFoco`) e desenha as áreas como camadas MapLibre (clicar numa área na visão geral foca o aviso). `components/clima/AvisoLayer.tsx` (Leaflet, da D) não é mais usado pelo painel.

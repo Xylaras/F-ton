@@ -24,7 +24,12 @@ import { focarAviso, limparFoco, useFocoClima } from "@/lib/climaFoco";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
 /** Centro padrão: Praça da Sé (mesmo centro do simulador). */
-const DEFAULT_VIEW = { longitude: -46.6333, latitude: -23.5505, zoom: 15.2, pitch: 55, bearing: -20 };
+const DEFAULT_VIEW = { longitude: -46.6333, latitude: -23.5505, zoom: 15.2, pitch: 0, bearing: 0 };
+/** O 3D (prédios + câmera inclinada) só entra a partir deste zoom: um pouco mais perto que a vista inicial. */
+const MIN_3D_ZOOM = 16;
+const PITCH_3D = 55;
+/** Zoom ao clicar numa pessoa: bem de perto (dentro da faixa do 3D). */
+const FOCUS_ZOOM = 17.5;
 const HOP_COLOR = "#22d3ee"; // cyan-400
 /** Prédios entram acima das ruas e abaixo dos nomes das ruas. */
 const LABELS_BEFORE = "highway_name_other";
@@ -61,33 +66,48 @@ const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: 
 
 export default function AlertMap({ alerts, selected, onSelect }: Props) {
   const mapRef = useRef<MapRef>(null);
-  const [loaded, setLoaded] = useState(false);
+  /** Pronto assim que o estilo é aplicado (o evento "load" espera todos os tiles e pode demorar muito). */
+  const [ready, setReady] = useState(false);
+  const [show3d, setShow3d] = useState(true);
+  const [zoom, setZoom] = useState(DEFAULT_VIEW.zoom);
+  const prevZoom = useRef(DEFAULT_VIEW.zoom);
+  /** Inclinação da câmera para um zoom de destino (só com 3D ligado e de perto). */
+  const pitchFor = (z: number) => (show3d && z >= MIN_3D_ZOOM ? PITCH_3D : 0);
   const foco = useFocoClima();
   const located = useMemo(() => alerts.filter(hasPos), [alerts]);
   const hops = useMemo(() => (selected ? hopPoints(selected) : []), [selected]);
 
-  // ---------- enquadramento (vítima + saltos; sem seleção, todos) ----------
+  // ---------- zoom na pessoa selecionada; sem seleção, enquadra todos ----------
+  /** Voa até a vítima (bem de perto); sem posição da vítima, enquadra os saltos conhecidos. */
+  function zoomToAlert(alert: AlertRow) {
+    const map = mapRef.current;
+    if (!map) return;
+    if (hasPos(alert)) {
+      map.flyTo({ center: [alert.lon, alert.lat], zoom: FOCUS_ZOOM, pitch: pitchFor(FOCUS_ZOOM), duration: 1400, essential: true });
+      return;
+    }
+    const pts = hopPoints(alert).map((h) => [h.lon, h.lat] as [number, number]);
+    if (pts.length === 0) return;
+    const b = pts.reduce((acc, p) => acc.extend(p), new LngLatBounds(pts[0], pts[0]));
+    map.fitBounds(b, { padding: 120, maxZoom: FOCUS_ZOOM, duration: 1400 });
+  }
+
   const fitKey = selected ? `sel:${selected.id}` : `all:${located.length}`;
   useEffect(() => {
     const map = mapRef.current;
-    if (!loaded || !map) return;
-    const pts: [number, number][] = [];
+    if (!ready || !map) return;
     if (selected) {
-      if (hasPos(selected)) pts.push([selected.lon, selected.lat]);
-      for (const h of hopPoints(selected)) pts.push([h.lon, h.lat]);
-    } else {
-      for (const a of located) pts.push([a.lon, a.lat]);
+      zoomToAlert(selected);
+      return;
     }
-    if (pts.length === 0) return;
-    if (pts.length === 1) {
-      map.flyTo({ center: pts[0], zoom: 17, pitch: 60, duration: 1400 });
-    } else {
-      const b = pts.reduce((acc, p) => acc.extend(p), new LngLatBounds(pts[0], pts[0]));
-      map.fitBounds(b, { padding: 120, maxZoom: 17.5, pitch: 55, duration: 1400 });
-    }
-    // Recentraliza só quando muda a seleção ou a quantidade de alertas com posição.
+    if (located.length === 0) return;
+    const pts = located.map((a) => [a.lon, a.lat] as [number, number]);
+    const b = pts.reduce((acc, p) => acc.extend(p), new LngLatBounds(pts[0], pts[0]));
+    const z = map.cameraForBounds(b, { padding: 120, maxZoom: 16.5 })?.zoom ?? 15;
+    map.fitBounds(b, { padding: 120, maxZoom: 16.5, pitch: pitchFor(z), duration: 1400 });
+    // Reenquadra só quando muda a seleção ou a quantidade de alertas com posição.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, loaded]);
+  }, [fitKey, ready]);
 
   // ---------- avisos do INMET (estado publicado pela trilha D) ----------
   const avisos = useMemo(() => (!foco ? [] : foco.modo === "um" ? [foco.aviso] : foco.avisos), [foco]);
@@ -116,7 +136,7 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
   const avisosAbertos = foco !== null;
   useEffect(() => {
     const map = mapRef.current;
-    if (!loaded || !map) return;
+    if (!ready || !map) return;
     if (avisosAbertos && !cameraAnterior.current) {
       // Só guarda ao abrir; trocar de um aviso para a visão geral mantém a vista original.
       const c = map.getCenter();
@@ -125,15 +145,40 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
       map.flyTo({ ...cameraAnterior.current, duration: 1200 });
       cameraAnterior.current = null;
     }
-  }, [avisosAbertos, loaded]);
+  }, [avisosAbertos, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!loaded || !map || avisosGeo.features.length === 0) return;
+    if (!ready || !map || avisosGeo.features.length === 0) return;
     const pts = avisosGeo.features.flatMap((f) => (f.geometry as GeoJSON.Polygon).coordinates.flat() as [number, number][]);
     const b = pts.reduce((acc, p) => acc.extend(p), new LngLatBounds(pts[0], pts[0]));
-    map.fitBounds(b, { padding: 80, pitch: 30, duration: 1200 });
-  }, [avisosGeo, loaded]);
+    map.fitBounds(b, { padding: 80, pitch: 0, duration: 1200 });
+  }, [avisosGeo, ready]);
+
+  const [pitch, setPitch] = useState(DEFAULT_VIEW.pitch);
+
+  /** Ao fim de cada movimento: ao cruzar o limite de zoom, inclina ou endireita a câmera sozinho. */
+  function handleMoveEnd() {
+    const map = mapRef.current;
+    if (!map) return;
+    const z = map.getZoom();
+    setZoom(z);
+    setPitch(map.getPitch());
+    const crossedIn = prevZoom.current < MIN_3D_ZOOM && z >= MIN_3D_ZOOM;
+    const crossedOut = prevZoom.current >= MIN_3D_ZOOM && z < MIN_3D_ZOOM;
+    prevZoom.current = z;
+    if (show3d && crossedIn && map.getPitch() < 10) map.easeTo({ pitch: PITCH_3D, duration: 800 });
+    if (crossedOut && map.getPitch() > 0) map.easeTo({ pitch: 0, duration: 800 });
+  }
+
+  function toggle3d() {
+    const next = !show3d;
+    setShow3d(next);
+    const map = mapRef.current;
+    if (!map) return;
+    if (!next) map.easeTo({ pitch: 0, bearing: 0, duration: 800 });
+    else if (map.getZoom() >= MIN_3D_ZOOM) map.easeTo({ pitch: PITCH_3D, duration: 800 });
+  }
 
   function handleMapClick(e: MapLayerMouseEvent) {
     if (foco?.modo !== "todos") return;
@@ -165,16 +210,18 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
   const selColor = selected ? TYPE_COLOR[selected.type].hex : HOP_COLOR;
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" data-zoom={zoom.toFixed(1)} data-pitch={Math.round(pitch)} data-3d={show3d} data-ready={ready}>
       <Map
         ref={mapRef}
         initialViewState={DEFAULT_VIEW}
         mapStyle={STYLE_URL}
         maxPitch={70}
         style={{ width: "100%", height: "100%" }}
-        onLoad={() => setLoaded(true)}
+        onStyleData={() => setReady(true)}
+        onLoad={() => setReady(true)}
         interactiveLayerIds={foco?.modo === "todos" ? ["avisos-fill"] : []}
         onClick={handleMapClick}
+        onMoveEnd={handleMoveEnd}
         cursor={foco?.modo === "todos" ? "pointer" : undefined}
       >
         <NavigationControl position="top-left" visualizePitch />
@@ -185,8 +232,9 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
           type="fill-extrusion"
           source="openmaptiles"
           source-layer="building"
-          minzoom={14}
+          minzoom={MIN_3D_ZOOM}
           beforeId={LABELS_BEFORE}
+          layout={{ visibility: show3d ? "visible" : "none" }}
           filter={["!=", ["get", "hide_3d"], true]}
           paint={{
             "fill-extrusion-color": [
@@ -197,8 +245,9 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
               40, "#1e293b",
               120, "#334155",
             ],
-            "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 14, 0, 14.5, ["get", "render_height"]],
-            "fill-extrusion-base": ["interpolate", ["linear"], ["zoom"], 14, 0, 14.5, ["get", "render_min_height"]],
+            // Os prédios "crescem" do chão ao passar do zoom mínimo.
+            "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], MIN_3D_ZOOM, 0, MIN_3D_ZOOM + 0.6, ["get", "render_height"]],
+            "fill-extrusion-base": ["interpolate", ["linear"], ["zoom"], MIN_3D_ZOOM, 0, MIN_3D_ZOOM + 0.6, ["get", "render_min_height"]],
             "fill-extrusion-opacity": 0.85,
           }}
         />
@@ -264,7 +313,9 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
               style={{ zIndex: isSel ? 3 : 2 }}
               onClick={(e) => {
                 e.originalEvent.stopPropagation();
-                onSelect(a.id);
+                // Já selecionada: o efeito não roda de novo, então o zoom é refeito aqui.
+                if (isSel) zoomToAlert(a);
+                else onSelect(a.id);
               }}
             >
               <button
@@ -280,6 +331,22 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
           );
         })}
       </Map>
+
+      {/* Liga/desliga o 3D (prédios + câmera inclinada). */}
+      <button
+        type="button"
+        onClick={toggle3d}
+        aria-pressed={show3d}
+        title={show3d ? "Desativar prédios em 3D" : "Ativar prédios em 3D"}
+        className={`absolute bottom-9 right-3 z-10 flex items-center gap-2 rounded-lg border px-3 py-1.5 text-base font-bold shadow-lg transition-colors ${
+          show3d
+            ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30"
+            : "border-slate-600 bg-slate-900/90 text-slate-300 hover:bg-slate-800"
+        }`}
+      >
+        3D {show3d ? "ligado" : "desligado"}
+        {show3d && zoom < MIN_3D_ZOOM && <span className="text-sm font-normal text-slate-400">· aproxime</span>}
+      </button>
 
       {foco && (
         <div className="absolute inset-x-0 top-16 z-10 mx-auto flex w-fit max-w-[70%] items-center gap-3 rounded-xl border border-slate-600 bg-slate-950/90 px-4 py-2 text-base text-slate-100 shadow-xl">
