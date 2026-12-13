@@ -2,6 +2,7 @@
 
 import type { AlertRow } from "@/core/types";
 import { latencyMs } from "@/core/helpers";
+import SeverityBadge from "@/components/SeverityBadge";
 import ViaBadge from "@/components/ViaBadge";
 import {
   STATUS_BADGE,
@@ -10,6 +11,7 @@ import {
   TYPE_LABEL,
   formatDuration,
   formatTime,
+  prioritizeAlerts,
 } from "@/lib/alertFormat";
 
 interface Props {
@@ -44,7 +46,7 @@ export default function AlertList({
 
   return (
     <ul className="flex flex-col gap-2 overflow-y-auto p-3">
-      {alerts.map((a) => {
+      {prioritizeAlerts(alerts).map((a) => {
         const color = TYPE_COLOR[a.type];
         const selected = a.id === selectedId;
         return (
@@ -69,6 +71,7 @@ export default function AlertList({
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-slate-300">
+                <SeverityBadge alert={a} />
                 <ViaBadge alert={a} />
                 <span>chegou em {formatDuration(latencyMs(a))}</span>
               </div>

@@ -1,4 +1,4 @@
-import type { AlertStatus, EmergencyType, LocationSource } from "@/core/types";
+import type { AlertRow, AlertStatus, EmergencyType, LocationSource, Severity } from "@/core/types";
 
 export const TYPE_LABEL: Record<EmergencyType, string> = {
   TRAUMA: "Trauma",
@@ -24,6 +24,30 @@ export const STATUS_BADGE: Record<AlertStatus, string> = {
   DESPACHADO: "bg-blue-500/15 text-blue-200 ring-1 ring-blue-400/40",
   RESGATADO: "bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30",
 };
+
+export const SEVERITY_LABEL: Record<Severity, string> = {
+  3: "Risco de morte",
+  2: "Grave",
+  1: "Leve",
+};
+
+export const SEVERITY_BADGE: Record<Severity, string> = {
+  3: "bg-red-600 text-white ring-1 ring-red-400",
+  2: "bg-orange-500/20 text-orange-300 ring-1 ring-orange-500/60",
+  1: "bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/50",
+};
+
+/** Gravidade do alerta; linhas antigas (sem a coluna) ou valor inválido contam como 2. */
+export function severityOf(a: { severity?: unknown }): Severity {
+  const s = a.severity;
+  return s === 1 || s === 2 || s === 3 ? s : 2;
+}
+
+/** Pendentes de nível 3 vão para o topo; o resto mantém a ordem recebida. */
+export function prioritizeAlerts(alerts: AlertRow[]): AlertRow[] {
+  const urgent = (a: AlertRow) => a.status === "PENDENTE" && severityOf(a) === 3;
+  return [...alerts.filter(urgent), ...alerts.filter((a) => !urgent(a))];
+}
 
 const num1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });

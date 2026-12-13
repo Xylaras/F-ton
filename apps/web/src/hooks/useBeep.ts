@@ -2,10 +2,12 @@
 
 import { useCallback, useRef, useState } from "react";
 
-/** Dois toques curtos e agudos (alarme de central). */
-function playAlarm(ctx: AudioContext) {
+/** Dois toques curtos e agudos (alarme de central), repetidos `times` vezes. */
+function playAlarm(ctx: AudioContext, times = 1) {
   const start = ctx.currentTime + 0.02;
-  [0, 0.22].forEach((offset, i) => {
+  const offsets = Array.from({ length: times }, (_, r) => [r * 0.55, r * 0.55 + 0.22]).flat();
+  offsets.forEach((offset, j) => {
+    const i = j % 2;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "square";
@@ -42,10 +44,10 @@ export function useBeep() {
     setEnabled(false);
   }, []);
 
-  /** Estável: pode ir em dependências de efeito sem disparar ao ligar o som. */
-  const beep = useCallback(() => {
+  /** Estável: pode ir em dependências de efeito sem disparar ao ligar o som. `times` = repetições do alarme. */
+  const beep = useCallback((times = 1) => {
     const ctx = ctxRef.current;
-    if (enabledRef.current && ctx) playAlarm(ctx);
+    if (enabledRef.current && ctx) playAlarm(ctx, times);
   }, []);
 
   return { enabled, enable, disable, beep };

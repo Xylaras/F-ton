@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AlertRow, AlertStatus } from "@/core/types";
 import { latencyMs } from "@/core/helpers";
+import SeverityBadge from "@/components/SeverityBadge";
 import ViaBadge from "@/components/ViaBadge";
 import DispatchButtons from "@/components/DispatchButtons";
 import HopTimeline from "@/components/HopTimeline";
@@ -99,6 +100,9 @@ export default function AlertDetail({ alert, busy, error, onChangeStatus }: Prop
           <span className={`rounded-full px-3 py-1 text-base font-semibold ${STATUS_BADGE[alert.status]}`}>
             {STATUS_LABEL[alert.status]}
           </span>
+        </div>
+        <div className="mt-3">
+          <SeverityBadge alert={alert} size="md" />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-lg">
           <ViaBadge alert={alert} />

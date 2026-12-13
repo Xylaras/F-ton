@@ -41,7 +41,7 @@ export default function Dashboard() {
   const [demoStatus, setDemoStatus] = useState<Record<string, AlertRow>>({});
   const demoAlerts = useMemo(() => demoBase.map((a) => demoStatus[a.id] ?? a), [demoBase, demoStatus]);
   const alerts = useMemo(() => (demo ? [...demoAlerts, ...live.alerts] : live.alerts), [demo, demoAlerts, live.alerts]);
-  const { connection, error, applyLocal, lastInsertId } = live;
+  const { connection, error, applyLocal, lastInsert, lastInsertId } = live;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const sound = useBeep();
 
@@ -52,11 +52,11 @@ export default function Dashboard() {
     if (lastInsertId) setSelectedId(lastInsertId);
   }
 
-  // Bipe a cada alerta novo (só toca depois de "Ativar som").
+  // Bipe a cada alerta novo (só toca depois de "Ativar som"); nível 3 (risco de morte) toca 3 vezes.
   const { beep } = sound;
   useEffect(() => {
-    if (lastInsertId) beep();
-  }, [lastInsertId, beep]);
+    if (lastInsert) beep(lastInsert.severity === 3 ? 3 : 1);
+  }, [lastInsert, beep]);
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dispatchError, setDispatchError] = useState<{ id: string; message: string } | null>(null);

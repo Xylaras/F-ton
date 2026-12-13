@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { AlertRow } from "@/core/types";
+import type { AlertRow, Severity } from "@/core/types";
+import { severityOf } from "@/lib/alertFormat";
 import { getSupabase } from "@/lib/supabase";
 
 export type AlertsConnection = "sem-config" | "conectando" | "ao-vivo" | "erro";
@@ -26,7 +27,8 @@ function merge(current: AlertRow[], incoming: AlertRow[]): AlertRow[] {
 
 /**
  * 200 alertas mais recentes por received_at + INSERT/UPDATE do Realtime.
- * `lastInsertId` é o último id que chegou pelo Realtime (para bipe/destaque).
+ * `lastInsertId` é o último id que chegou pelo Realtime (para bipe/destaque);
+ * `lastInsert` traz também a gravidade dele (bipe mais insistente no nível 3).
  */
 export function useAlerts() {
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
@@ -34,7 +36,7 @@ export function useAlerts() {
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ? "conectando" : "sem-config",
   );
   const [error, setError] = useState<string | null>(null);
-  const [lastInsertId, setLastInsertId] = useState<string | null>(null);
+  const [lastInsert, setLastInsert] = useState<{ id: string; severity: Severity } | null>(null);
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -47,7 +49,7 @@ export function useAlerts() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "alerts" }, (payload) => {
         const row = payload.new as AlertRow;
         setAlerts((cur) => merge(cur, [row]));
-        setLastInsertId(row.id);
+        setLastInsert({ id: row.id, severity: severityOf(row) });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "alerts" }, (payload) => {
         setAlerts((cur) => merge(cur, [payload.new as AlertRow]));
@@ -87,5 +89,5 @@ export function useAlerts() {
     setAlerts((cur) => sortAndCap([...cur.filter((r) => r.id !== row.id), row]));
   }, []);
 
-  return { alerts, connection, error, lastInsertId, applyLocal };
+  return { alerts, connection, error, lastInsert, lastInsertId: lastInsert?.id ?? null, applyLocal };
 }

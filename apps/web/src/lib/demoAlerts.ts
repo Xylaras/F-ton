@@ -1,4 +1,4 @@
-import type { AlertRow, EmergencyType, Hop } from "@/core/types";
+import type { AlertRow, EmergencyType, Hop, Severity } from "@/core/types";
 
 /**
  * Alertas falsos SÓ no navegador (abrir o painel com ?demo=1).
@@ -11,6 +11,7 @@ function make(
   hops: Array<[name: string, lat: number | null, lon: number | null, dtSec: number]>,
   accM: number | null,
   status: AlertRow["status"] = "PENDENTE",
+  severity: Severity = 2,
 ): AlertRow {
   const t0 = Date.now() - minutesAgo * 60_000;
   let t = t0;
@@ -23,7 +24,7 @@ function make(
   return {
     id,
     type,
-    severity: 2,
+    severity,
     lat: victim.lat,
     lon: victim.lon,
     acc_m: accM,
@@ -53,6 +54,8 @@ export function buildDemoAlerts(): AlertRow[] {
         ["Celular D", -23.5479, -46.6305, 2.4],
       ],
       18,
+      "PENDENTE",
+      3,
     ),
     make(
       "demo-0002",
@@ -64,6 +67,7 @@ export function buildDemoAlerts(): AlertRow[] {
       ],
       30,
       "DESPACHADO",
+      1,
     ),
     make("demo-0003", "PRESO", 15, [["Celular G", -23.5462, -46.6402, 0]], 8, "RESGATADO"),
   ];
