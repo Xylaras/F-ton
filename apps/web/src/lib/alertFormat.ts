@@ -20,9 +20,9 @@ export const STATUS_LABEL: Record<AlertStatus, string> = {
 };
 
 export const STATUS_BADGE: Record<AlertStatus, string> = {
-  PENDENTE: "bg-red-600 text-white animate-pulse",
-  DESPACHADO: "bg-blue-600 text-white",
-  RESGATADO: "bg-emerald-900 text-emerald-300",
+  PENDENTE: "bg-red-500/15 text-red-300 ring-1 ring-red-500/50",
+  DESPACHADO: "bg-blue-500/15 text-blue-200 ring-1 ring-blue-400/40",
+  RESGATADO: "bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30",
 };
 
 const num1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -52,7 +52,11 @@ export const LOC_SRC_LABEL: Record<LocationSource, string> = {
   NONE: "sem localização",
 };
 
-const coordFmt = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
-export function formatCoord(v: number): string {
-  return coordFmt.format(v);
+/** "lat, lon" com ponto decimal: cola direto na busca do Google Maps. */
+export function formatLatLon(lat: number, lon: number): string {
+  return `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+}
+
+export function googleMapsUrl(lat: number, lon: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
 }

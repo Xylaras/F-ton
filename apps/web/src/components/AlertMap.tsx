@@ -1,16 +1,38 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
-import { useEffect, useMemo } from "react";
-import { latLngBounds, type LatLngTuple } from "leaflet";
-import { Circle, CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LngLatBounds } from "maplibre-gl";
+import {
+  Layer,
+  Map,
+  Marker,
+  NavigationControl,
+  Source,
+  type MapLayerMouseEvent,
+  type MapRef,
+} from "@vis.gl/react-maplibre";
 import type { AlertRow } from "@/core/types";
 import { TYPE_COLOR, TYPE_LABEL } from "@/lib/alertFormat";
+import { focarAviso, limparFoco, useFocoClima } from "@/lib/climaFoco";
 
+/**
+ * Mapa 3D do painel: MapLibre + OpenFreeMap (grátis, sem chave), estilo escuro,
+ * prédios em 3D e câmera inclinada. A camada de avisos do INMET lê o mesmo
+ * estado (`climaFoco`) que a trilha D publica no cabeçalho.
+ */
+
+const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
 /** Centro padrão: Praça da Sé (mesmo centro do simulador). */
-const DEFAULT_CENTER: LatLngTuple = [-23.5505, -46.6333];
-const DEFAULT_ZOOM = 14;
+const DEFAULT_VIEW = { longitude: -46.6333, latitude: -23.5505, zoom: 15.2, pitch: 0, bearing: 0 };
+/** O 3D (prédios + câmera inclinada) só entra a partir deste zoom: um pouco mais perto que a vista inicial. */
+const MIN_3D_ZOOM = 16;
+const PITCH_3D = 55;
+/** Zoom ao clicar numa pessoa: bem de perto (dentro da faixa do 3D). */
+const FOCUS_ZOOM = 17.5;
 const HOP_COLOR = "#22d3ee"; // cyan-400
+/** Prédios entram acima das ruas e abaixo dos nomes das ruas. */
+const LABELS_BEFORE = "highway_name_other";
 
 interface Props {
   alerts: AlertRow[];
@@ -18,128 +40,345 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-function hasPos<T extends { lat: number | null; lon: number | null }>(p: T): p is T & { lat: number; lon: number } {
+type Located<T> = T & { lat: number; lon: number };
+function hasPos<T extends { lat: number | null; lon: number | null }>(p: T): p is Located<T> {
   return p.lat !== null && p.lon !== null;
 }
 
-/** Pontos dos saltos com posição conhecida (pula nulos), mantendo o número do salto. */
-function hopPoints(alert: AlertRow): { index: number; name: string; pos: LatLngTuple }[] {
-  return alert.hops.flatMap((h, index) => (hasPos(h) ? [{ index, name: h.name, pos: [h.lat, h.lon] as LatLngTuple }] : []));
+/** Saltos com posição (pula nulos), mantendo o número do salto. */
+function hopPoints(alert: AlertRow): { index: number; name: string; lon: number; lat: number }[] {
+  return alert.hops.flatMap((h, index) => (hasPos(h) ? [{ index, name: h.name, lon: h.lon, lat: h.lat }] : []));
 }
 
-/** Enquadra o alerta selecionado (vítima + saltos); sem seleção, enquadra todos. */
-function FitView({ alerts, selected }: { alerts: AlertRow[]; selected: AlertRow | null }) {
-  const map = useMap();
-  const key = selected ? `sel:${selected.id}` : `all:${alerts.filter(hasPos).length}`;
-
-  useEffect(() => {
-    const points: LatLngTuple[] = [];
-    if (selected) {
-      if (hasPos(selected)) points.push([selected.lat, selected.lon]);
-      for (const h of hopPoints(selected)) points.push(h.pos);
-    } else {
-      for (const a of alerts) if (hasPos(a)) points.push([a.lat, a.lon]);
-    }
-    if (points.length === 0) return;
-    if (points.length === 1) {
-      map.flyTo(points[0], 17, { duration: 0.8 });
-    } else {
-      map.flyToBounds(latLngBounds(points), { padding: [80, 80], maxZoom: 18, duration: 0.8 });
-    }
-    // Recentraliza só quando muda a seleção ou a quantidade de alertas com posição.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, map]);
-
-  return null;
+/** Círculo geográfico (raio em metros) como polígono GeoJSON. */
+function circlePolygon(lon: number, lat: number, radiusM: number, steps = 64): GeoJSON.Feature<GeoJSON.Polygon> {
+  const dLat = radiusM / 111_320;
+  const dLon = radiusM / (111_320 * Math.cos((lat * Math.PI) / 180));
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    ring.push([lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)]);
+  }
+  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } };
 }
 
-function SelectedOverlay({ alert }: { alert: AlertRow }) {
-  const color = TYPE_COLOR[alert.type].hex;
-  const hops = hopPoints(alert);
-
-  return (
-    <>
-      {hasPos(alert) && alert.acc_m !== null && alert.acc_m > 0 && (
-        <Circle
-          center={[alert.lat, alert.lon]}
-          radius={alert.acc_m}
-          pathOptions={{ color, weight: 2, opacity: 0.8, fillColor: color, fillOpacity: 0.12, dashArray: "4 6" }}
-        />
-      )}
-      {hops.length >= 2 && (
-        <Polyline
-          positions={hops.map((h) => h.pos)}
-          pathOptions={{ color: HOP_COLOR, weight: 5, opacity: 0.95, dashArray: "12 10" }}
-        />
-      )}
-      {/* Bolinhas numeradas nos nós da malha (o salto 0 é a vítima, desenhada à parte). */}
-      {hops
-        .filter((h) => h.index > 0)
-        .map((h) => (
-          <CircleMarker
-            key={`${alert.id}-hop-${h.index}`}
-            center={h.pos}
-            radius={13}
-            pathOptions={{ color: "#020617", weight: 3, fillColor: HOP_COLOR, fillOpacity: 1 }}
-          >
-            {/* Leaflet aceita um tooltip por camada: o número fica fixo dentro da bolinha. */}
-            <Tooltip permanent direction="center" className="hop-label">
-              {h.index}
-            </Tooltip>
-          </CircleMarker>
-        ))}
-    </>
-  );
-}
+const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export default function AlertMap({ alerts, selected, onSelect }: Props) {
+  const mapRef = useRef<MapRef>(null);
+  /** Pronto assim que o estilo é aplicado (o evento "load" espera todos os tiles e pode demorar muito). */
+  const [ready, setReady] = useState(false);
+  const [show3d, setShow3d] = useState(true);
+  const [zoom, setZoom] = useState(DEFAULT_VIEW.zoom);
+  const prevZoom = useRef(DEFAULT_VIEW.zoom);
+  /** Inclinação da câmera para um zoom de destino (só com 3D ligado e de perto). */
+  const pitchFor = (z: number) => (show3d && z >= MIN_3D_ZOOM ? PITCH_3D : 0);
+  const foco = useFocoClima();
   const located = useMemo(() => alerts.filter(hasPos), [alerts]);
+  const hops = useMemo(() => (selected ? hopPoints(selected) : []), [selected]);
+
+  // ---------- zoom na pessoa selecionada; sem seleção, enquadra todos ----------
+  /** Voa até a vítima (bem de perto); sem posição da vítima, enquadra os saltos conhecidos. */
+  function zoomToAlert(alert: AlertRow) {
+    const map = mapRef.current;
+    if (!map) return;
+    if (hasPos(alert)) {
+      map.flyTo({ center: [alert.lon, alert.lat], zoom: FOCUS_ZOOM, pitch: pitchFor(FOCUS_ZOOM), duration: 1400, essential: true });
+      return;
+    }
+    const pts = hopPoints(alert).map((h) => [h.lon, h.lat] as [number, number]);
+    if (pts.length === 0) return;
+    const b = pts.reduce((acc, p) => acc.extend(p), new LngLatBounds(pts[0], pts[0]));
+    map.fitBounds(b, { padding: 120, maxZoom: FOCUS_ZOOM, duration: 1400 });
+  }
+
+  const fitKey = selected ? `sel:${selected.id}` : `all:${located.length}`;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (selected) {
+      zoomToAlert(selected);
+      return;
+    }
+    if (located.length === 0) return;
+    const pts = located.map((a) => [a.lon, a.lat] as [number, number]);
+    const b = pts.reduce((acc, p) => acc.extend(p), new LngLatBounds(pts[0], pts[0]));
+    const z = map.cameraForBounds(b, { padding: 120, maxZoom: 16.5 })?.zoom ?? 15;
+    map.fitBounds(b, { padding: 120, maxZoom: 16.5, pitch: pitchFor(z), duration: 1400 });
+    // Reenquadra só quando muda a seleção ou a quantidade de alertas com posição.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey, ready]);
+
+  // ---------- avisos do INMET (estado publicado pela trilha D) ----------
+  const avisos = useMemo(() => (!foco ? [] : foco.modo === "um" ? [foco.aviso] : foco.avisos), [foco]);
+  const avisosGeo = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: "FeatureCollection",
+      // Mais graves por último = desenhados por cima.
+      features: [...avisos]
+        .filter((a) => a.area)
+        .sort((a, b) => a.nivel - b.nivel)
+        .map((a) => ({
+          type: "Feature",
+          id: a.id,
+          properties: { id: a.id, cor: a.cor },
+          geometry: {
+            type: "Polygon",
+            coordinates: (a.area ?? []).map((ring) => ring.map(([lat, lon]) => [lon, lat])),
+          },
+        })),
+    }),
+    [avisos],
+  );
+
+  // Câmera antes de abrir os avisos: ao fechar (globo de novo ou "×"), o mapa volta exatamente para ela.
+  const cameraAnterior = useRef<{ center: [number, number]; zoom: number; pitch: number; bearing: number } | null>(null);
+  const avisosAbertos = foco !== null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (avisosAbertos && !cameraAnterior.current) {
+      // Só guarda ao abrir; trocar de um aviso para a visão geral mantém a vista original.
+      const c = map.getCenter();
+      cameraAnterior.current = { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    } else if (!avisosAbertos && cameraAnterior.current) {
+      map.flyTo({ ...cameraAnterior.current, duration: 1200 });
+      cameraAnterior.current = null;
+    }
+  }, [avisosAbertos, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || avisosGeo.features.length === 0) return;
+    const pts = avisosGeo.features.flatMap((f) => (f.geometry as GeoJSON.Polygon).coordinates.flat() as [number, number][]);
+    const b = pts.reduce((acc, p) => acc.extend(p), new LngLatBounds(pts[0], pts[0]));
+    map.fitBounds(b, { padding: 80, pitch: 0, duration: 1200 });
+  }, [avisosGeo, ready]);
+
+  const [pitch, setPitch] = useState(DEFAULT_VIEW.pitch);
+
+  /** Ao fim de cada movimento: ao cruzar o limite de zoom, inclina ou endireita a câmera sozinho. */
+  function handleMoveEnd() {
+    const map = mapRef.current;
+    if (!map) return;
+    const z = map.getZoom();
+    setZoom(z);
+    setPitch(map.getPitch());
+    const crossedIn = prevZoom.current < MIN_3D_ZOOM && z >= MIN_3D_ZOOM;
+    const crossedOut = prevZoom.current >= MIN_3D_ZOOM && z < MIN_3D_ZOOM;
+    prevZoom.current = z;
+    if (show3d && crossedIn && map.getPitch() < 10) map.easeTo({ pitch: PITCH_3D, duration: 800 });
+    if (crossedOut && map.getPitch() > 0) map.easeTo({ pitch: 0, duration: 800 });
+  }
+
+  function toggle3d() {
+    const next = !show3d;
+    setShow3d(next);
+    const map = mapRef.current;
+    if (!map) return;
+    if (!next) map.easeTo({ pitch: 0, bearing: 0, duration: 800 });
+    else if (map.getZoom() >= MIN_3D_ZOOM) map.easeTo({ pitch: PITCH_3D, duration: 800 });
+  }
+
+  function handleMapClick(e: MapLayerMouseEvent) {
+    if (foco?.modo !== "todos") return;
+    const id = e.features?.[0]?.properties?.id;
+    const aviso = foco.avisos.find((a) => a.id === Number(id));
+    if (aviso) focarAviso(aviso);
+  }
+
+  // ---------- camadas do alerta selecionado ----------
+  const accuracy = useMemo<GeoJSON.FeatureCollection>(
+    () =>
+      selected && hasPos(selected) && selected.acc_m !== null && selected.acc_m > 0
+        ? { type: "FeatureCollection", features: [circlePolygon(selected.lon, selected.lat, selected.acc_m)] }
+        : EMPTY,
+    [selected],
+  );
+  const hopLine = useMemo<GeoJSON.FeatureCollection>(
+    () =>
+      hops.length >= 2
+        ? {
+            type: "FeatureCollection",
+            features: [
+              { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: hops.map((h) => [h.lon, h.lat]) } },
+            ],
+          }
+        : EMPTY,
+    [hops],
+  );
+  const selColor = selected ? TYPE_COLOR[selected.type].hex : HOP_COLOR;
 
   return (
-    <MapContainer
-      center={DEFAULT_CENTER}
-      zoom={DEFAULT_ZOOM}
-      className="h-full w-full"
-      zoomControl
-      attributionControl
-      preferCanvas={false}
-    >
-      <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>'
-        className="tiles-dark"
-        maxZoom={19}
-      />
+    <div className="relative h-full w-full" data-zoom={zoom.toFixed(1)} data-pitch={Math.round(pitch)} data-3d={show3d} data-ready={ready}>
+      <Map
+        ref={mapRef}
+        initialViewState={DEFAULT_VIEW}
+        mapStyle={STYLE_URL}
+        maxPitch={70}
+        style={{ width: "100%", height: "100%" }}
+        onStyleData={() => setReady(true)}
+        onLoad={() => setReady(true)}
+        interactiveLayerIds={foco?.modo === "todos" ? ["avisos-fill"] : []}
+        onClick={handleMapClick}
+        onMoveEnd={handleMoveEnd}
+        cursor={foco?.modo === "todos" ? "pointer" : undefined}
+      >
+        <NavigationControl position="top-left" visualizePitch />
 
-      {selected && <SelectedOverlay alert={selected} />}
+        {/* Prédios em 3D (altura real do OpenStreetMap), em tons de azul-noite. */}
+        <Layer
+          id="predios-3d"
+          type="fill-extrusion"
+          source="openmaptiles"
+          source-layer="building"
+          minzoom={MIN_3D_ZOOM}
+          beforeId={LABELS_BEFORE}
+          layout={{ visibility: show3d ? "visible" : "none" }}
+          filter={["!=", ["get", "hide_3d"], true]}
+          paint={{
+            "fill-extrusion-color": [
+              "interpolate",
+              ["linear"],
+              ["get", "render_height"],
+              0, "#0f172a",
+              40, "#1e293b",
+              120, "#334155",
+            ],
+            // Os prédios "crescem" do chão ao passar do zoom mínimo.
+            "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], MIN_3D_ZOOM, 0, MIN_3D_ZOOM + 0.6, ["get", "render_height"]],
+            "fill-extrusion-base": ["interpolate", ["linear"], ["zoom"], MIN_3D_ZOOM, 0, MIN_3D_ZOOM + 0.6, ["get", "render_min_height"]],
+            "fill-extrusion-opacity": 0.85,
+          }}
+        />
 
-      {located.map((a) => {
-        const isSel = a.id === selected?.id;
-        const color = TYPE_COLOR[a.type].hex;
-        const resolved = a.status === "RESGATADO";
-        return (
-          <CircleMarker
-            key={a.id}
-            center={[a.lat, a.lon]}
-            radius={isSel ? 22 : 12}
-            pathOptions={{
-              color: isSel ? "#ffffff" : "#020617",
-              weight: isSel ? 4 : 2,
-              fillColor: color,
-              fillOpacity: resolved ? 0.35 : 0.95,
-              className: a.status === "PENDENTE" ? "marker-pending" : undefined,
-            }}
-            eventHandlers={{ click: () => onSelect(a.id) }}
+        <Source id="avisos" type="geojson" data={avisosGeo}>
+          <Layer
+            id="avisos-fill"
+            type="fill"
+            paint={{ "fill-color": ["get", "cor"], "fill-opacity": foco?.modo === "um" ? 0.18 : 0.12 }}
+          />
+          <Layer
+            id="avisos-line"
+            type="line"
+            paint={{ "line-color": ["get", "cor"], "line-width": foco?.modo === "um" ? 3 : 2, "line-opacity": 0.95 }}
+          />
+        </Source>
+
+        <Source id="precisao" type="geojson" data={accuracy}>
+          <Layer id="precisao-fill" type="fill" paint={{ "fill-color": selColor, "fill-opacity": 0.14 }} />
+          <Layer
+            id="precisao-line"
+            type="line"
+            paint={{ "line-color": selColor, "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.9 }}
+          />
+        </Source>
+
+        <Source id="saltos" type="geojson" data={hopLine}>
+          {/* Brilho por baixo + traço tracejado por cima. */}
+          <Layer
+            id="saltos-brilho"
+            type="line"
+            layout={{ "line-cap": "round", "line-join": "round" }}
+            paint={{ "line-color": HOP_COLOR, "line-width": 14, "line-opacity": 0.25, "line-blur": 6 }}
+          />
+          <Layer
+            id="saltos-linha"
+            type="line"
+            layout={{ "line-cap": "round", "line-join": "round" }}
+            paint={{ "line-color": HOP_COLOR, "line-width": 5, "line-dasharray": [2, 1.5] }}
+          />
+        </Source>
+
+        {/* Bolinhas numeradas dos celulares que repassaram (o salto 0 é a vítima). */}
+        {selected &&
+          hops
+            .filter((h) => h.index > 0)
+            .map((h) => (
+              <Marker key={`${selected.id}-hop-${h.index}`} longitude={h.lon} latitude={h.lat} anchor="center">
+                <div className="map-hop" title={h.name}>
+                  {h.index}
+                </div>
+              </Marker>
+            ))}
+
+        {located.map((a) => {
+          const isSel = a.id === selected?.id;
+          return (
+            <Marker
+              key={a.id}
+              longitude={a.lon}
+              latitude={a.lat}
+              anchor="center"
+              style={{ zIndex: isSel ? 3 : 2 }}
+              onClick={(e) => {
+                e.originalEvent.stopPropagation();
+                // Já selecionada: o efeito não roda de novo, então o zoom é refeito aqui.
+                if (isSel) zoomToAlert(a);
+                else onSelect(a.id);
+              }}
+            >
+              <button
+                type="button"
+                title={`${TYPE_LABEL[a.type]}${a.hops[0]?.name ? ` · ${a.hops[0].name}` : ""}`}
+                aria-label={`Selecionar emergência: ${TYPE_LABEL[a.type]}`}
+                className={`map-alert ${isSel ? "is-selected" : ""} ${a.status === "PENDENTE" ? "is-pending" : ""} ${
+                  a.status === "RESGATADO" ? "is-resolved" : ""
+                }`}
+                style={{ "--alert-color": TYPE_COLOR[a.type].hex } as React.CSSProperties}
+              />
+            </Marker>
+          );
+        })}
+      </Map>
+
+      {/* Liga/desliga o 3D (prédios + câmera inclinada). */}
+      <button
+        type="button"
+        onClick={toggle3d}
+        aria-pressed={show3d}
+        title={show3d ? "Desativar prédios em 3D" : "Ativar prédios em 3D"}
+        className={`absolute bottom-9 right-3 z-10 flex items-center gap-2 rounded-lg border px-3 py-1.5 text-base font-bold shadow-lg transition-colors ${
+          show3d
+            ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30"
+            : "border-slate-600 bg-slate-900/90 text-slate-300 hover:bg-slate-800"
+        }`}
+      >
+        3D {show3d ? "ligado" : "desligado"}
+        {show3d && zoom < MIN_3D_ZOOM && <span className="text-sm font-normal text-slate-400">· aproxime</span>}
+      </button>
+
+      {foco && (
+        <div className="absolute inset-x-0 top-16 z-10 mx-auto flex w-fit max-w-[70%] items-center gap-3 rounded-xl border border-slate-600 bg-slate-950/90 px-4 py-2 text-base text-slate-100 shadow-xl">
+          {foco.modo === "um" ? (
+            <>
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: foco.aviso.cor }} />
+              <span className="truncate">
+                <b>
+                  {foco.aviso.tipo} · {foco.aviso.severidade}
+                </b>{" "}
+                <span className="text-slate-400">— INMET{foco.aviso.area ? "" : " (sem área informada)"}</span>
+              </span>
+            </>
+          ) : (
+            <span className="truncate">
+              <b>Visão geral</b>{" "}
+              <span className="text-slate-400">
+                — {avisosGeo.features.length} {avisosGeo.features.length === 1 ? "aviso em vigor" : "avisos em vigor"} agora
+                (INMET) · clique numa área para focar
+              </span>
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={limparFoco}
+            aria-label="Fechar avisos no mapa"
+            className="rounded px-2 text-lg leading-none text-slate-300 hover:bg-slate-800 hover:text-white"
           >
-            <Tooltip direction="top" offset={[0, isSel ? -22 : -12]}>
-              {TYPE_LABEL[a.type]}
-              {a.hops[0]?.name ? ` · ${a.hops[0].name}` : ""}
-            </Tooltip>
-          </CircleMarker>
-        );
-      })}
-
-      <FitView alerts={alerts} selected={selected} />
-    </MapContainer>
+            ×
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

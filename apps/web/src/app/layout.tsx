@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import { Suspense } from "react";
 import KpPanel from "@/components/kp/KpPanel";
 import NavBar from "@/components/NavBar";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Barlow: tipografia de sinalização, legível de longe no telão. A condensada vai nos títulos.
+const barlow = Barlow({
+  variable: "--font-barlow",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-barlow-condensed",
   subsets: ["latin"],
+  weight: ["600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Apagão SOS — Central",
+  title: "PULSO",
   description: "Painel de emergências recebidas pela malha de celulares",
 };
 
@@ -24,12 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}
     >
       <body className="flex h-screen flex-col bg-slate-950 text-slate-100">
         <NavBar
           right={
-            <Suspense fallback={<span className="text-slate-400">Kp…</span>}>
+            <Suspense fallback={<span className="text-sm text-slate-400">Clima…</span>}>
               <KpPanel />
             </Suspense>
           }

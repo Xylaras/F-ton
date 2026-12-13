@@ -94,6 +94,7 @@ function transmit(sender: RouterResult, from: NodeContext, receiver: RouterResul
 test('A → B → C faz upload via malha e devolve RECEBIDO e DESPACHADO até A', () => {
   const empty = { state: initial, actions: [] };
   const victim = createSos(initial, input, a);
+  expect(victim.packet.sev).toBe(3);
   expect(victim.actions).toEqual([{ type: 'SEND', packet: sos, toPeer: 'ALL', delayMs: 0 }]);
   const relay = transmit(victim, a, empty, b);
   expect(relay.actions).toContainEqual({
@@ -103,6 +104,7 @@ test('A → B → C faz upload via malha e devolve RECEBIDO e DESPACHADO até A'
   const gateway = transmit(relay, b, empty, c);
   const upload = gateway.actions.find(action => action.type === 'UPLOAD');
   expect(upload?.via).toBe('MESH');
+  expect(upload?.packet.sev).toBe(victim.packet.sev);
   expect(upload?.packet.hops.map(h => h.node)).toEqual([a.nodeId, b.nodeId, c.nodeId]);
   expect(upload?.packet.ttl).toBe(8);
   const received = uploadSucceeded(gateway.state, sos.id, c);

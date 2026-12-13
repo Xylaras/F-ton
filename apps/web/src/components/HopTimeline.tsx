@@ -31,17 +31,17 @@ export default function HopTimeline({ alert }: { alert: AlertRow }) {
         return (
           <li key={s.key} className="flex gap-3">
             <div className="flex flex-col items-center">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${badgeClass}`}>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${badgeClass}`}>
                 {s.badge}
               </span>
-              {!last && <span className="w-1 flex-1 bg-cyan-400/40" />}
+              {!last && <span className="my-1 w-0.5 flex-1 rounded bg-cyan-400/35" />}
             </div>
             <div className={`min-w-0 ${last ? "" : "pb-4"}`}>
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="truncate text-xl font-semibold">{s.label}</span>
+                <span className="truncate text-lg font-semibold">{s.label}</span>
                 {s.noGps && <span className="rounded bg-slate-700 px-1.5 text-base text-slate-300">sem GPS</span>}
               </div>
-              <div className="font-mono text-lg text-slate-300">
+              <div className="text-base text-slate-300">
                 {formatTime(s.t)}
                 {delta !== null && <span className="ml-2 text-cyan-300">(+{formatSeconds(delta)})</span>}
               </div>
