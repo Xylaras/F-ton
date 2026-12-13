@@ -1,4 +1,4 @@
-import type { AlertRow, AlertStatus, EmergencyType } from "@/core/types";
+import type { AlertStatus, EmergencyType, LocationSource } from "@/core/types";
 
 export const TYPE_LABEL: Record<EmergencyType, string> = {
   TRAUMA: "Trauma",
@@ -28,11 +28,6 @@ export const STATUS_BADGE: Record<AlertStatus, string> = {
 const num1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-/** Mesmo cálculo de latencyMs do mesh-core (helpers.ts ainda não está em src/core). */
-export function alertLatencyMs(row: Pick<AlertRow, "t0" | "received_at">): number {
-  return Date.parse(row.received_at) - Date.parse(row.t0);
-}
-
 /** "4,2 s", "3 min 05 s", "1 h 02 min". */
 export function formatDuration(ms: number): string {
   const s = Math.max(0, ms) / 1000;
@@ -49,4 +44,15 @@ export function formatTime(iso: string | number): string {
 
 export function formatSeconds(ms: number): string {
   return `${num1.format(ms / 1000)} s`;
+}
+
+export const LOC_SRC_LABEL: Record<LocationSource, string> = {
+  GNSS: "GPS",
+  CACHE: "última posição conhecida",
+  NONE: "sem localização",
+};
+
+const coordFmt = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
+export function formatCoord(v: number): string {
+  return coordFmt.format(v);
 }

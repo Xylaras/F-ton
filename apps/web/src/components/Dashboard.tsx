@@ -2,9 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import type { AlertRow, AlertStatus } from "@/core/types";
+import AlertDetail from "@/components/AlertDetail";
 import AlertList from "@/components/AlertList";
 import { useAlerts, type AlertsConnection } from "@/hooks/useAlerts";
 import { buildDemoAlerts } from "@/lib/demoAlerts";
+import { canAdvance, updateAlertStatus, withStatus } from "@/lib/dispatch";
 
 // Leaflet lê window ao ser importado: só no navegador.
 const AlertMap = dynamic(() => import("@/components/AlertMap"), {
@@ -31,13 +34,41 @@ const CONNECTION_LABEL: Record<AlertsConnection, { text: string; dot: string }> 
 export default function Dashboard() {
   const live = useAlerts();
   const demo = useDemoFlag();
-  const demoAlerts = useMemo(() => (demo ? buildDemoAlerts() : []), [demo]);
+  const demoBase = useMemo(() => (demo ? buildDemoAlerts() : []), [demo]);
+  // Status alterados nos alertas DEMO ficam só aqui (nunca vão para o banco).
+  const [demoStatus, setDemoStatus] = useState<Record<string, AlertRow>>({});
+  const demoAlerts = useMemo(() => demoBase.map((a) => demoStatus[a.id] ?? a), [demoBase, demoStatus]);
   const alerts = useMemo(() => (demo ? [...demoAlerts, ...live.alerts] : live.alerts), [demo, demoAlerts, live.alerts]);
-  const { connection, error } = live;
+  const { connection, error, applyLocal } = live;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [dispatchError, setDispatchError] = useState<{ id: string; message: string } | null>(null);
   const selected = alerts.find((a) => a.id === selectedId) ?? null;
   const pending = alerts.filter((a) => a.status === "PENDENTE").length;
   const conn = CONNECTION_LABEL[connection];
+
+  async function changeStatus(alert: AlertRow, status: AlertStatus) {
+    if (!canAdvance(alert.status, status) || busyId) return;
+    const at = new Date().toISOString();
+    const next = withStatus(alert, status, at);
+    setDispatchError(null);
+
+    if (demoBase.some((d) => d.id === alert.id)) {
+      setDemoStatus((cur) => ({ ...cur, [alert.id]: next }));
+      return;
+    }
+
+    applyLocal(next); // otimista: o telão muda na hora
+    setBusyId(alert.id);
+    try {
+      await updateAlertStatus(alert.id, status, at);
+    } catch (e) {
+      applyLocal(alert); // desfaz
+      setDispatchError({ id: alert.id, message: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[clamp(20rem,24vw,28rem)_minmax(0,1fr)_clamp(18rem,22vw,26rem)]">
@@ -66,9 +97,19 @@ export default function Dashboard() {
         <AlertMap alerts={alerts} selected={selected} onSelect={setSelectedId} />
       </section>
 
-      {/* C4: detalhe, linha do tempo e despacho */}
-      <aside className="flex items-center justify-center border-l border-slate-800 p-6 text-center text-xl text-slate-500">
-        {selectedId ? "Detalhe (C4)" : "Selecione uma emergência"}
+      <aside className="min-h-0 overflow-y-auto overflow-x-hidden border-l border-slate-800">
+        {selected ? (
+          <AlertDetail
+            alert={selected}
+            busy={busyId === selected.id}
+            error={dispatchError?.id === selected.id ? dispatchError.message : null}
+            onChangeStatus={(status) => void changeStatus(selected, status)}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center p-6 text-center text-2xl text-slate-500">
+            Selecione uma emergência na lista ou no mapa
+          </div>
+        )}
       </aside>
     </div>
   );

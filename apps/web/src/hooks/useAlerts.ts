@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { AlertRow } from "@/core/types";
 import { getSupabase } from "@/lib/supabase";
 
@@ -82,10 +82,10 @@ export function useAlerts() {
     };
   }, []);
 
-  /** Atualização otimista local (usada pelos botões de despacho na C4). */
-  function applyLocal(row: AlertRow) {
-    setAlerts((cur) => merge(cur, [row]));
-  }
+  /** Substitui a linha localmente (despacho otimista e desfazer em caso de erro). */
+  const applyLocal = useCallback((row: AlertRow) => {
+    setAlerts((cur) => sortAndCap([...cur.filter((r) => r.id !== row.id), row]));
+  }, []);
 
   return { alerts, connection, error, lastInsertId, applyLocal };
 }

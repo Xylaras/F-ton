@@ -1,12 +1,13 @@
 "use client";
 
 import type { AlertRow } from "@/core/types";
+import { latencyMs } from "@/core/helpers";
+import ViaBadge from "@/components/ViaBadge";
 import {
   STATUS_BADGE,
   STATUS_LABEL,
   TYPE_COLOR,
   TYPE_LABEL,
-  alertLatencyMs,
   formatDuration,
   formatTime,
 } from "@/lib/alertFormat";
@@ -15,18 +16,6 @@ interface Props {
   alerts: AlertRow[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-}
-
-export function ViaBadge({ alert }: { alert: AlertRow }) {
-  return alert.via === "MESH" ? (
-    <span className="rounded-md bg-cyan-500/15 px-2 py-0.5 font-mono text-base font-semibold text-cyan-300">
-      MESH · {alert.hop_count} {alert.hop_count === 1 ? "salto" : "saltos"}
-    </span>
-  ) : (
-    <span className="rounded-md bg-slate-700/60 px-2 py-0.5 font-mono text-base font-semibold text-slate-300">
-      DIRETO
-    </span>
-  );
 }
 
 export default function AlertList({ alerts, selectedId, onSelect }: Props) {
@@ -64,7 +53,7 @@ export default function AlertList({ alerts, selectedId, onSelect }: Props) {
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg text-slate-300">
                 <ViaBadge alert={a} />
-                <span>chegou em {formatDuration(alertLatencyMs(a))}</span>
+                <span>chegou em {formatDuration(latencyMs(a))}</span>
               </div>
               <div className="mt-1 text-base text-slate-500">
                 recebido às {formatTime(a.received_at)}

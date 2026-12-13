@@ -53,5 +53,16 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 
 **Pendente:** testar com o seed-demo da trilha B quando existir; conferir em 1920×1080 real (aqui só deu para simular com zoom da página).
 
+### C4 — detalhe, linha do tempo e despacho
+- `src/components/AlertDetail.tsx`: tipo e status em destaque, selo MESH/DIRETO, "chegou em X s" (agora com `latencyMs` do core), horários, localização (± `acc_m`, fonte), celular que entregou.
+- `src/components/HopTimeline.tsx`: V (vítima) → 1 → 2 … → ★ Central, com hora e "+X s" entre saltos; "sem GPS" nos saltos sem posição. Números iguais aos do mapa.
+- `src/components/DispatchButtons.tsx` + `src/lib/dispatch.ts`: "Despachar equipe" (→ DESPACHADO) e "Marcar resgatado" (→ RESGATADO). Grava só `status` e `status_updated_at`; status só avança. Otimista: muda na hora e desfaz com mensagem se o banco recusar.
+- No `?demo=1`, os botões mudam só o estado local.
+- Merge da `main` (núcleo v2 da trilha B) no ramo `trilha-c`; tipos sem mudança. `alertLatencyMs` removido.
+
+**Como testar:** `http://localhost:3000/?demo=1` → "Trauma" → "Despachar equipe": lista, detalhe e botão mudam. Com o banco: inserir um alerta (insert da C2 ou `npm run seed` em `scripts/`), despachar, e conferir no Table Editor que `status` e `status_updated_at` mudaram.
+
+**Pendente:** teste de gravação real no banco (a tabela estava vazia; não inseri dados no banco compartilhado sem combinar).
+
 ### Próximas
-- C4 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
+- C5 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
