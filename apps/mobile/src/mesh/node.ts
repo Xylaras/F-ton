@@ -27,7 +27,7 @@ import {
   type Via,
 } from '../core';
 import { displayName, loadIdentity, saveIdentity, type Identity } from '../services/identity';
-import { cachedPosition, getPosition, startLocationRefresh, type Fix } from '../services/location';
+import { cachedPosition, getPosition, startLocationWatch, type Fix } from '../services/location';
 import { watchNetwork } from '../services/connectivity';
 import { insertAlert, subscribeStatusUpdates } from '../services/supabase';
 import { fetchKp } from '../services/kp';
@@ -165,10 +165,8 @@ class MeshNode {
       this.set({ netConnected: s.connected });
       this.updateOnline();
     });
-    startLocationRefresh(
-      () => (this.snap.kp?.readiness ? 60_000 : 5 * 60_000),
-      fix => this.set({ fix }),
-    );
+    // GPS contínuo com o app aberto: o celular que repassa precisa de posição atual.
+    startLocationWatch(fix => this.set({ fix }));
     this.timers.push(
       setInterval(() => {
         this.state = pruneExpired(this.state, this.ctx());
@@ -290,7 +288,7 @@ class MeshNode {
 
   async createSos(type: EmergencyType): Promise<void> {
     const fix = await getPosition();
-    this.set({ fix: fix.src === 'GNSS' ? fix : this.snap.fix });
+    if (fix.src === 'GNSS') this.set({ fix });
     const id = Crypto.randomUUID();
     const result = createSos(
       this.state,

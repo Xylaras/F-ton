@@ -26,7 +26,8 @@ export function DebugScreen(props: { onBack: () => void }) {
           enviados à central {snap.uploaded}
         </Text>
         <Text style={s.mono}>
-          GPS {f.src} {f.lat !== null ? `${f.lat.toFixed(5)}, ${f.lon?.toFixed(5)} ±${Math.round(f.acc ?? 0)} m` : '—'}
+          GPS {f.src} {f.lat !== null ? `${f.lat.toFixed(6)}, ${f.lon?.toFixed(6)} ±${Math.round(f.acc ?? 0)} m` : '—'}
+          {f.at ? ` · há ${Math.max(0, Math.round((Date.now() - f.at) / 1000))} s` : ''}
         </Text>
         <Text style={s.mono}>
           supabase {hasSupabase ? 'configurado' : 'SEM .env'} · api {hasApi ? 'configurada' : 'SEM .env'}
