@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LngLatBounds } from "maplibre-gl";
+import { LngLatBounds, type Map as MapLibreMap } from "maplibre-gl";
 import {
   Layer,
   Map,
@@ -63,6 +63,31 @@ function circlePolygon(lon: number, lat: number, radiusM: number, steps = 64): G
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+/**
+ * O estilo escuro do OpenFreeMap traz os nomes quase pretos (rgb 80,78,78, tamanho 10).
+ * Clareia e aumenta os rótulos para ler no telão; contorno escuro destaca do fundo.
+ */
+const LABEL_TWEAKS: { ids: string[]; color: string; size?: number }[] = [
+  { ids: ["highway_name_other", "highway_name_motorway"], color: "#dbe4f0", size: 13 },
+  {
+    ids: ["place_other", "place_suburb", "place_village", "place_town", "place_city", "place_city_large", "place_state"],
+    color: "#eef2f8",
+  },
+  { ids: ["water_name"], color: "#7dd3fc" },
+];
+function brightenLabels(map: MapLibreMap) {
+  for (const { ids, color, size } of LABEL_TWEAKS) {
+    for (const id of ids) {
+      if (!map.getLayer(id)) continue;
+      map.setPaintProperty(id, "text-color", color);
+      map.setPaintProperty(id, "text-halo-color", "#050a14");
+      map.setPaintProperty(id, "text-halo-width", 1.6);
+      map.setPaintProperty(id, "text-halo-blur", 0.5);
+      if (size) map.setLayoutProperty(id, "text-size", size);
+    }
+  }
+}
 
 export default function AlertMap({ alerts, selected, onSelect }: Props) {
   const mapRef = useRef<MapRef>(null);
@@ -217,7 +242,10 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
         mapStyle={STYLE_URL}
         maxPitch={70}
         style={{ width: "100%", height: "100%" }}
-        onStyleData={() => setReady(true)}
+        onStyleData={(e) => {
+          brightenLabels(e.target);
+          setReady(true);
+        }}
         onLoad={() => setReady(true)}
         interactiveLayerIds={foco?.modo === "todos" ? ["avisos-fill"] : []}
         onClick={handleMapClick}
