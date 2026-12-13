@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { DomEvent, latLngBounds } from "leaflet";
+import { DomEvent, latLngBounds, type LatLng } from "leaflet";
 import { Pane, Polygon, Tooltip, useMap } from "react-leaflet";
 import type { AvisoInmet } from "@/lib/clima";
-import { focarAviso, limparFoco, useFocoClima } from "@/lib/climaFoco";
+import { focarAviso, limparFoco, useFocoClima, type FocoClima } from "@/lib/climaFoco";
 
 /**
  * Camada do mapa do painel: desenha a área do aviso do INMET escolhido no cabeçalho,
@@ -15,12 +15,28 @@ export default function AvisoLayer() {
   const foco = useFocoClima();
   const map = useMap();
   const labelRef = useRef<HTMLDivElement>(null);
+  // Vista do mapa antes de abrir os avisos: ao fechar, o mapa volta exatamente para ela.
+  const vistaAnterior = useRef<{ center: LatLng; zoom: number } | null>(null);
+  const focoAnterior = useRef<FocoClima>(null);
 
   const avisos: AvisoInmet[] = !foco ? [] : foco.modo === "um" ? [foco.aviso] : foco.avisos;
   const comArea = avisos.filter((a) => a.area);
 
   useEffect(() => {
-    if (!foco) return;
+    const estavaAberto = focoAnterior.current !== null;
+    focoAnterior.current = foco;
+
+    if (!foco) {
+      // Fechou (globo de novo ou "×"): tira as marcações e volta para onde estava.
+      if (estavaAberto && vistaAnterior.current) {
+        map.flyTo(vistaAnterior.current.center, vistaAnterior.current.zoom, { duration: 0.8 });
+      }
+      vistaAnterior.current = null;
+      return;
+    }
+    // Só guarda a vista ao abrir; trocar de um aviso para a visão geral mantém a vista original.
+    if (!estavaAberto) vistaAnterior.current = { center: map.getCenter(), zoom: map.getZoom() };
+
     const pontos = (foco.modo === "um" ? [foco.aviso] : foco.avisos).flatMap((a) => a.area?.flat() ?? []);
     if (pontos.length === 0) return;
     map.flyToBounds(latLngBounds(pontos), { padding: [60, 60], duration: 1 });
