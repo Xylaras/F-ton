@@ -1,4 +1,4 @@
-# CONTRACT.md — contratos congelados
+# CONTRACT.md — contratos congelados (v3)
 
 Tudo aqui é a interface entre as 4 trilhas (A, B, C e D). Mudar qualquer item exige: (1) avisar o time, (2) editar este arquivo e `packages/mesh-core/src/types.ts` no mesmo commit, (3) rodar `node scripts/sync-core.mjs`.
 
@@ -7,11 +7,16 @@ Tudo aqui é a interface entre as 4 trilhas (A, B, C e D). Mudar qualquer item e
 Fonte: `packages/mesh-core/src/types.ts`. Regras que o tipo não expressa:
 
 - Tempos no pacote: epoch **milissegundos**. No banco: ISO 8601 (`new Date(ms).toISOString()`).
+- Todo SOS novo inclui `sev: Severity` numérico. Os níveis são 1 (leve), 2 (grave) e 3 (risco de morte). Ao decodificar um SOS antigo sem `sev`, o núcleo assume 2. Outros valores são inválidos. A versão do pacote continua `v: 1`.
 - `SosPacket.hops[0]` é sempre a vítima. Cada nó que recebe acrescenta 1 `Hop` com a própria posição em cache (ou `null`).
 - `AckPacket.id` = `${alertId}:${status}` (determinístico, para deduplicar ACKs de gateways diferentes).
 - Pacote serializado = `JSON.stringify(packet)`, enviado com `sendText` do expo-nearby-connections. Tamanho típico < 2 KB.
 - `nodeId` = 8 caracteres hex aleatórios gerados na 1ª abertura do app e salvos no AsyncStorage.
 - Nome anunciado no Nearby = `APG|<role>|<nodeId>`, ex.: `APG|B|3fa91c07`. Ignorar qualquer endpoint que não comece com `APG|`.
+
+### Aviso de suporte entre apps
+
+A vítima pode enviar `HELP|<sev>|<SosPacket JSON>` diretamente a até quatro vizinhos conectados. O nível antes do JSON corresponde ao `sev` do SOS. O app separa apenas os dois primeiros delimitadores `|` e trata o aviso localmente. A mensagem HELP não é um `MeshPacket`, não passa pelo roteador e não é retransmitida.
 
 ## 2. API pública do `mesh-core` (pura: sem I/O, sem `Date.now()`, sem `Math.random()` interno)
 
@@ -38,7 +43,7 @@ type RouterAction =
 interface RouterResult { state: RouterState; actions: RouterAction[] }
 
 createInitialState(): RouterState
-createSos(state, input: { id; type; lat; lon; acc; src }, ctx): RouterResult & { packet: SosPacket }
+createSos(state, input: { id; type; sev: Severity; lat; lon; acc; src }, ctx): RouterResult & { packet: SosPacket }
 receivePacket(state, text: string, fromPeer: string, ctx): RouterResult
 peerConnected(state, peerId: string, ctx): RouterResult
 uploadSucceeded(state, alertId: string, ctx): RouterResult
@@ -67,8 +72,9 @@ latencyMs(row: { t0: string; received_at: string }): number
 
 ## 3. Banco (Supabase)
 
-Fonte: `supabase/migrations/0001_init.sql` (já testado). Tabelas `public.alerts` e `public.system_state` (linha única `id = 1`).
+Migrações em `supabase/migrations/`: execute `0001_init.sql` e depois `0002_severity.sql` no SQL Editor. Em bancos já inicializados com a primeira migração, aplique apenas a segunda antes de usar o gateway v3. Tabelas `public.alerts` e `public.system_state` (linha única `id = 1`).
 
+- `toAlertInsert` grava `SosPacket.sev` em `public.alerts.severity` (`smallint` obrigatório, limitado a 1, 2 ou 3). Alertas existentes e inserções antigas sem a coluna recebem 2. `AlertRow` e `AlertInsert` usam `severity: Severity`.
 - Gateway: `insert` simples em `alerts`. Erro `23505` / HTTP 409 = já entregue por outro gateway → tratar como **sucesso**.
 - Painel: `update alerts set status, status_updated_at` (únicas colunas liberadas para a chave publicável).
 - Botão "simular tempestade": `update system_state set kp_override = 8, updated_at = now() where id = 1`; desligar = `kp_override = null`.

@@ -10,6 +10,19 @@ test('SOS e ACK usam JSON e preservam todos os campos', () => {
   }
 });
 
+test('preserva os três níveis de gravidade e assume 2 apenas se sev estiver ausente', () => {
+  for (const sev of [1, 2, 3] as const) {
+    const packet = { ...sos, sev };
+    expect(decodePacket(encodePacket(packet))).toEqual(packet);
+  }
+  const legacy = JSON.stringify({ ...sos, sev: undefined });
+  expect(decodePacket(legacy)).toEqual({ ...sos, sev: 2 });
+  for (const sev of [null, 0, 1.5, 4, '2']) {
+    expect(decodePacket(JSON.stringify({ ...sos, sev }))).toBeNull();
+  }
+  expect(decodePacket(`HELP|3|${encodePacket(sos)}`)).toBeNull();
+});
+
 test('rejeita JSON inválido e pacotes fora do contrato', () => {
   expect(decodePacket('{')).toBeNull();
   for (const p of [

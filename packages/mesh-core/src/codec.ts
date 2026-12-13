@@ -19,6 +19,7 @@ const sos = z.object({
   id: z.uuidv4(),
   t0: time,
   type: z.enum(['TRAUMA', 'CLINICO', 'PRESO']),
+  sev: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(2),
   ...location,
   acc: z.number().nonnegative().nullable(),
   src: z.enum(['GNSS', 'CACHE', 'NONE']),
