@@ -8,8 +8,9 @@ import { usePathname } from "next/navigation";
 export default function NavBar({ right }: { right?: ReactNode }) {
   const pathname = usePathname();
 
+  // relative + z acima do mapa (Leaflet usa até 1000): o painel de clima abre por cima de tudo.
   return (
-    <header className="flex items-center gap-8 border-b border-slate-800 bg-slate-950/80 px-6 py-2.5 backdrop-blur">
+    <header className="relative z-[1100] flex items-center gap-8 border-b border-slate-800 bg-slate-950/80 px-6 py-2.5 backdrop-blur">
       <div className="flex items-baseline gap-3">
         <Link
           href="/"
