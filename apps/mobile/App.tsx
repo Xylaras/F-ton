@@ -1,32 +1,57 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useKeepAwake } from 'expo-keep-awake';
-import { StyleSheet, Text, View } from 'react-native';
 
-import { DEFAULT_TTL, PROTOCOL_VERSION } from './src/core/types';
+import { node } from './src/mesh/node';
+import { DebugScreen } from './src/ui/DebugScreen';
+import { HomeScreen } from './src/ui/HomeScreen';
+import { SetupScreen } from './src/ui/SetupScreen';
+import { StatusScreen } from './src/ui/StatusScreen';
+import { TriageScreen } from './src/ui/TriageScreen';
+import { C } from './src/ui/theme';
+import { useNode } from './src/ui/useNode';
 
-// Tela provisória da A1: só confirma que o build nativo roda no celular
-// e que o núcleo sincronizado (src/core) é importável.
+type Screen = 'home' | 'setup' | 'triage' | 'status' | 'debug';
+
 export default function App() {
-  useKeepAwake();
+  useKeepAwake(); // tela sempre acesa (app em primeiro plano)
+  const snap = useNode();
+  const [screen, setScreen] = useState<Screen>('home');
+
+  useEffect(() => {
+    void node.init();
+  }, []);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen === 'home') return false;
+      setScreen('home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen]);
+
+  if (!snap.ready || !snap.identity) {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  const home = () => setScreen('home');
+  let content;
+  if (!snap.identity.setupDone || screen === 'setup') content = <SetupScreen onDone={home} />;
+  else if (screen === 'triage') content = <TriageScreen onCancel={home} onSent={() => setScreen('status')} />;
+  else if (screen === 'status') content = <StatusScreen onBack={home} />;
+  else if (screen === 'debug') content = <DebugScreen onBack={home} />;
+  else content = <HomeScreen go={setScreen} />;
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Apagão SOS</Text>
-      <Text style={styles.subtitle}>
-        Build de desenvolvimento OK · protocolo v{PROTOCOL_VERSION} · TTL {DEFAULT_TTL}
-      </Text>
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: 36 }}>
+      {content}
       <StatusBar style="light" />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0f172a',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  title: { color: '#f8fafc', fontSize: 32, fontWeight: '800' },
-  subtitle: { color: '#94a3b8', fontSize: 16, marginTop: 12, textAlign: 'center' },
-});
