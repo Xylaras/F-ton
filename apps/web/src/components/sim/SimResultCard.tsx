@@ -16,7 +16,7 @@ export default function SimResultCard({ result, frameTime }: { result: SimResult
           <p className="text-2xl font-bold text-white">{duration(frameTime)}</p>
         </div>
         <div className="text-right">
-          <p className={`text-xl font-bold ${delivered ? "text-emerald-300" : "text-rose-300"}`}>{duration(result.deliveredAtSec)}</p>
+          <p className={`text-xl font-bold ${delivered ? "text-emerald-300" : "text-rose-300"}`}>{delivered ? `Entregue em ${duration(result.deliveredAtSec)}` : "Não entregue no tempo simulado"}</p>
           <p className="text-sm text-slate-300">{delivered ? `${result.hopCount} saltos até a internet` : "Nenhum gateway alcançado"}</p>
         </div>
       </div>

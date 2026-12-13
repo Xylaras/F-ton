@@ -13,10 +13,12 @@ const SimMap = dynamic(() => import("@/components/sim/SimMap"), {
 });
 
 const ADOPTIONS = [0.02, 0.05, 0.1, 0.2];
-const PITCH: SimParams = { ...DEFAULT_SIM, seed: 2026, population: 600, adoption: 0.05, radiusMeters: 30, gateways: 4, durationSec: 1200 };
+// Mesmo modelo da tabela do pitch (docs/TRILHA-B.md): DEFAULT_SIM, adoção 10%, semente fixa.
+const PITCH: SimParams = { ...DEFAULT_SIM, seed: 42, adoption: 0.1 };
+const SWEEP_RUNS = 10;
 
 function simulate(params: SimParams) {
-  return { result: runSimulation(params), sweep: sweepAdoption(params, ADOPTIONS, 12) };
+  return { result: runSimulation(params), sweep: sweepAdoption(params, ADOPTIONS, SWEEP_RUNS) };
 }
 
 export default function SimulacaoPage() {
@@ -50,6 +52,15 @@ export default function SimulacaoPage() {
     setPlaying(true);
   }
 
+  function togglePlay() {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (frameIndex >= result.frames.length - 1) setFrameIndex(0);
+    setPlaying(true);
+  }
+
   function loadPitch() {
     setParams(PITCH);
     execute(PITCH);
@@ -67,19 +78,35 @@ export default function SimulacaoPage() {
           <p className="mt-2 max-w-3xl text-slate-400">Veja o alerta saltar entre celulares até encontrar um aparelho com internet.</p>
         </div>
         <div className="flex flex-wrap gap-4 text-sm text-slate-300">
-          <span><b className="text-red-400">●</b> vítima</span><span><b className="text-slate-400">●</b> sem pacote</span><span><b className="text-cyan-300">●</b> com pacote</span><span><b className="text-purple-400">●</b> gateway</span>
+          <span><b className="text-white">●</b> vítima</span><span><b className="text-slate-400">●</b> sem pacote</span><span><b className="text-red-400">●</b> com pacote</span><span><b className="text-emerald-400">●</b> gateway</span>
         </div>
       </header>
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <SimControls params={params} running={playing} playing={playing} onChange={setParams} onRun={() => execute()} onTogglePlay={() => setPlaying((value) => !value)} onPitch={loadPitch} />
+        <SimControls params={params} playing={playing} canPlay={result.frames.length > 1} onChange={setParams} onRun={() => execute()} onTogglePlay={togglePlay} onPitch={loadPitch} />
         <div className="space-y-4">
           <SimMap frame={frame} center={params.center} path={revealPath} />
+          <label className="block rounded-2xl border border-slate-800 bg-slate-900 px-5 py-3">
+            <span className="mb-1 block text-sm font-semibold text-slate-300">Linha do tempo</span>
+            <input
+              className="w-full accent-cyan-400"
+              type="range"
+              min={0}
+              max={result.frames.length - 1}
+              step={1}
+              value={Math.min(frameIndex, result.frames.length - 1)}
+              aria-label="Tempo da simulação"
+              onChange={(event) => {
+                setPlaying(false);
+                setFrameIndex(Number(event.target.value));
+              }}
+            />
+          </label>
           <SimResultCard result={result} frameTime={frame.t} />
         </div>
       </div>
       <AdoptionChart points={sweep} />
       <p className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-400">
-        Modelo simplificado: pessoas caminham aleatoriamente, o Bluetooth tem alcance circular fixo e cada pacote usa no máximo 10 saltos. O resultado ilustra tendências, não prevê uma ocorrência real.
+        Modelo simplificado — números ilustrativos. Pessoas caminham aleatoriamente, o Bluetooth tem alcance circular fixo e cada pacote usa no máximo 10 saltos. O resultado ilustra tendências, não prevê uma ocorrência real.
       </p>
     </div>
   );

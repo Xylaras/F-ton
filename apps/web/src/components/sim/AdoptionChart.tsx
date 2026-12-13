@@ -12,7 +12,7 @@ export default function AdoptionChart({ points }: { points: Point[] }) {
     <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
       <div className="mb-3">
         <h2 className="text-xl font-bold text-white">Impacto da adoção</h2>
-        <p className="text-sm text-slate-400">Taxa de entrega em 12 execuções por nível de adesão.</p>
+        <p className="text-sm text-slate-400">Taxa de entrega em 10 execuções por nível de adoção (mediana entre as entregas).</p>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Gráfico de taxa de entrega por adoção" className="w-full">
         {[0, 0.5, 1].map((rate) => <line key={rate} x1={pad} x2={width - pad} y1={y(rate)} y2={y(rate)} stroke="#334155" strokeWidth="1" />)}

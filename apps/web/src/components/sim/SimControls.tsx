@@ -2,23 +2,24 @@ import type { SimParams } from "@/core";
 
 type Props = {
   params: SimParams;
-  running: boolean;
   playing: boolean;
+  canPlay: boolean;
   onChange: (next: SimParams) => void;
   onRun: () => void;
   onTogglePlay: () => void;
   onPitch: () => void;
 };
 
+// Limites mantêm o sweep (4 níveis × 10 rodadas, vizinhança O(n²)) rápido o bastante no navegador.
 const fields: Array<{ key: keyof Pick<SimParams, "population" | "adoption" | "radiusMeters" | "gateways" | "seed">; label: string; min: number; max: number; step: number; format?: (value: number) => string }> = [
-  { key: "population", label: "População", min: 20, max: 1500, step: 20 },
-  { key: "adoption", label: "Adoção", min: 0.01, max: 0.5, step: 0.01, format: (value) => `${Math.round(value * 100)}%` },
+  { key: "population", label: "População", min: 20, max: 1000, step: 20 },
+  { key: "adoption", label: "Adoção", min: 0.01, max: 0.25, step: 0.01, format: (value) => `${Math.round(value * 100)}%` },
   { key: "radiusMeters", label: "Alcance Bluetooth", min: 5, max: 100, step: 5, format: (value) => `${value} m` },
   { key: "gateways", label: "Gateways", min: 1, max: 12, step: 1 },
   { key: "seed", label: "Semente", min: 1, max: 9999, step: 1 },
 ];
 
-export default function SimControls({ params, running, playing, onChange, onRun, onTogglePlay, onPitch }: Props) {
+export default function SimControls({ params, playing, canPlay, onChange, onRun, onTogglePlay, onPitch }: Props) {
   return (
     <aside className="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-5">
       <div>
@@ -39,7 +40,7 @@ export default function SimControls({ params, running, playing, onChange, onRun,
               max={max}
               step={step}
               value={value}
-              disabled={running}
+              disabled={playing}
               onChange={(event) => onChange({ ...params, [key]: Number(event.target.value) })}
             />
           </label>
@@ -49,12 +50,12 @@ export default function SimControls({ params, running, playing, onChange, onRun,
         <button type="button" onClick={onRun} className="rounded-lg bg-cyan-500 px-4 py-2.5 font-bold text-slate-950 hover:bg-cyan-400">
           Executar
         </button>
-        <button type="button" onClick={onTogglePlay} disabled={!running} className="rounded-lg border border-slate-700 px-4 py-2.5 font-bold text-slate-100 hover:bg-slate-800 disabled:opacity-40">
+        <button type="button" onClick={onTogglePlay} disabled={!canPlay} className="rounded-lg border border-slate-700 px-4 py-2.5 font-bold text-slate-100 hover:bg-slate-800 disabled:opacity-40">
           {playing ? "Pausar" : "Reproduzir"}
         </button>
       </div>
       <button type="button" onClick={onPitch} className="w-full rounded-lg border border-amber-400/50 bg-amber-400/10 px-4 py-2 text-sm font-bold text-amber-200 hover:bg-amber-400/20">
-        Carregar cenário do pitch
+        Cenário do pitch
       </button>
     </aside>
   );
