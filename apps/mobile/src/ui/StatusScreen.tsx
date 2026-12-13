@@ -48,6 +48,14 @@ export function StatusScreen(props: { onBack: () => void }) {
           </Text>
         ))}
       </View>
+      {rank === 0 ? (
+        <View style={[s.card, { borderColor: C.amber }]}>
+          <Text style={[s.text, { color: C.amber }]}>
+            {snap.online ? 'Online: enviando direto à central…' : 'Sem internet: aguardando vizinhos na rede.'}
+          </Text>
+          {snap.uploadError ? <Text style={s.muted}>Último erro: {snap.uploadError}</Text> : null}
+        </View>
+      ) : null}
       <Text style={s.muted}>Mantenha o app aberto. O pedido continua sendo repassado quando novos vizinhos aparecem.</Text>
       {rank >= 3 ? <Button label="Encerrar" onPress={() => { node.dismissMySos(); props.onBack(); }} /> : null}
     </ScrollView>

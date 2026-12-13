@@ -70,6 +70,7 @@ export interface Snapshot {
   seen: number;
   uploaded: number;
   mySos: MySos | null;
+  uploadError: string | null; // último motivo de falha ao enviar à central
   nearbySosAt: number | null;
   kp: KpResponse | null;
   fix: Fix;
@@ -93,6 +94,7 @@ class MeshNode {
     seen: 0,
     uploaded: 0,
     mySos: null,
+    uploadError: null,
     nearbySosAt: null,
     kp: null,
     fix: cachedPosition(),
@@ -254,12 +256,17 @@ class MeshNode {
     if (!identity || this.uploading.has(packet.id)) return;
     this.uploading.add(packet.id);
     this.log(`Enviando SOS ${packet.id.slice(0, 8)} à central (${via}, ${packet.hops.length - 1} salto(s))`);
-    const result = await insertAlert(toAlertInsert(packet, identity.nodeId, via), m => this.log(m));
+    const result = await insertAlert(toAlertInsert(packet, identity.nodeId, via), m => {
+      this.set({ uploadError: m });
+      this.log(m);
+    });
     this.uploading.delete(packet.id);
     if (result.ok) {
+      this.set({ uploadError: null });
       this.log(result.duplicate ? 'Central já tinha este SOS (outro gateway)' : 'Central recebeu o SOS');
       this.apply(uploadSucceeded(this.state, packet.id, this.ctx()));
     } else {
+      this.set({ uploadError: result.error });
       this.log(`Upload desistiu: ${result.error}`);
       this.apply(uploadFailed(this.state, packet.id, this.ctx()));
     }
