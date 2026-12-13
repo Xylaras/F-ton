@@ -39,7 +39,7 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 
 **Pendente:** teste real com o Supabase (falta `.env.local`); trocar `alertLatencyMs` pelo `latencyMs` do core quando a trilha B publicar `helpers.ts`.
 
-**Configuração (feita):** `apps/web/.env.local` criado aqui e na worktree da D (`../apagao-painel-d/apps/web/.env.local`), ambos ignorados pelo Git. `npm run dev` conectou ("Ao vivo", REST 200, sem erros no console). Vercel já no ar em https://f-ton.vercel.app/ (configurada pelo Alexandre).
+**Configuração (feita):** `apps/web/.env.local` criado aqui e na worktree da D (`../apagao-painel-d/apps/web/.env.local`), ambos ignorados pelo Git. `npm run dev` conectou ("Ao vivo", REST 200, sem erros no console). Vercel já no ar em https://xpulso.vercel.app/ (configurada pelo Alexandre).
 
 ### C3 — mapa
 - `src/components/AlertMap.tsx` (carregado com `next/dynamic` + `ssr: false` no `Dashboard`; importa `leaflet/dist/leaflet.css`). Só `CircleMarker`, `Circle` e `Polyline` (+ `Tooltip`).
@@ -90,7 +90,7 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 - Trilha D: até agora só os provisórios (`KpPanel` "Kp: carregando", `/simulacao` "Simulador em construção"). A revisão conjunta fica para quando a D publicar as versões finais.
 
 **Roteiro no projetor (humano, a 5 m):**
-1. F11 (tela cheia) em http://localhost:3000 ou https://f-ton.vercel.app/; clicar "Ativar som".
+1. F11 (tela cheia) em http://localhost:3000 ou https://xpulso.vercel.app/; clicar "Ativar som".
 2. Ler de 5 m: tipo, status, "MESH · N saltos", "chegou em X s", horários da linha do tempo. Se algo não dá para ler, ligar "Modo apresentação".
 3. Inserir um alerta (SQL da C2 ou `npm run seed` em `scripts/`): bipe audível na sala, alerta selecionado sozinho, cartão brilhando, mapa enquadrando.
 4. Mapa: as ruas estão visíveis (projetor costuma lavar tons escuros)? Linha ciano e bolinhas numeradas bem visíveis?
