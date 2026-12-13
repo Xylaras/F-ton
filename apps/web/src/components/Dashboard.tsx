@@ -68,6 +68,15 @@ export default function Dashboard() {
   const [dispatchError, setDispatchError] = useState<{ id: string; message: string } | null>(null);
   const selected = alerts.find((a) => a.id === selectedId) ?? null;
   const pending = alerts.filter((a) => a.status === "PENDENTE").length;
+  // Resgatados saem da lista de emergências e vão para "Registros".
+  const ativas = useMemo(() => alerts.filter((a) => a.status !== "RESGATADO"), [alerts]);
+  const registros = useMemo(() => alerts.filter((a) => a.status === "RESGATADO"), [alerts]);
+  const [aba, setAba] = useState<"ativas" | "registros">("ativas");
+  // O mapa mostra só as ativas (e o registro aberto, se houver).
+  const noMapa = useMemo(
+    () => (selected && selected.status === "RESGATADO" ? [...ativas, selected] : ativas),
+    [ativas, selected],
+  );
   const conn = CONNECTION_LABEL[connection];
 
   async function changeStatus(alert: AlertRow, status: AlertStatus) {
@@ -97,11 +106,32 @@ export default function Dashboard() {
     <div className="grid min-h-0 flex-1 grid-cols-[clamp(20rem,24vw,28rem)_minmax(0,1fr)_clamp(18rem,22vw,26rem)]">
       <aside className="flex min-h-0 flex-col border-r border-slate-800">
         <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-          <h2 className="text-xl font-bold">
-            {demo && <span className="mr-2 rounded bg-amber-500 px-2 py-0.5 text-base text-slate-950">DEMO</span>}
-            Emergências <span className="text-slate-400">({alerts.length})</span>
-            {pending > 0 && <span className="ml-2 text-red-400">{pending} {pending === 1 ? "pendente" : "pendentes"}</span>}
-          </h2>
+          <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Lista de alertas">
+            {demo && <span className="mr-1 rounded bg-amber-500 px-2 py-0.5 text-base font-bold text-slate-950">DEMO</span>}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={aba === "ativas"}
+              onClick={() => setAba("ativas")}
+              className={`rounded-lg px-3 py-1 text-xl font-bold transition-colors ${
+                aba === "ativas" ? "bg-slate-800 text-white" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Emergências <span className="text-slate-400">({ativas.length})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={aba === "registros"}
+              onClick={() => setAba("registros")}
+              className={`rounded-lg px-3 py-1 text-base font-semibold transition-colors ${
+                aba === "registros" ? "bg-slate-800 text-white" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Registros <span className="text-slate-500">({registros.length})</span>
+            </button>
+            {pending > 0 && <span className="ml-1 text-lg font-bold text-red-400">{pending} {pending === 1 ? "pendente" : "pendentes"}</span>}
+          </div>
           <span className="flex items-center gap-2 text-base text-slate-300" title={error ?? undefined}>
             <span className={`h-3 w-3 rounded-full ${conn.dot}`} />
             {conn.text}
@@ -121,14 +151,22 @@ export default function Dashboard() {
             {connection === "conectando" && alerts.length === 0 ? (
               <p className="p-6 text-center text-xl text-slate-400">Carregando emergências…</p>
             ) : (
-              <AlertList alerts={alerts} selectedId={selectedId} flashId={lastInsertId} onSelect={setSelectedId} />
+              <AlertList
+                alerts={aba === "ativas" ? ativas : registros}
+                selectedId={selectedId}
+                flashId={lastInsertId}
+                onSelect={setSelectedId}
+                {...(aba === "registros"
+                  ? { emptyTitle: "Nenhum registro ainda", emptyHint: "Emergências marcadas como resgatadas ficam guardadas aqui." }
+                  : {})}
+              />
             )}
           </>
         )}
       </aside>
 
       <section className="relative min-h-0 bg-slate-900">
-        <AlertMap alerts={alerts} selected={selected} onSelect={setSelectedId} />
+        <AlertMap alerts={noMapa} selected={selected} onSelect={setSelectedId} />
 
         <div className="absolute right-3 top-3 z-[1000] flex gap-2">
           <button

@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { latLngBounds, type LatLngTuple } from "leaflet";
 import { Circle, CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { AlertRow } from "@/core/types";
+import AvisoLayer from "@/components/clima/AvisoLayer";
 import { TYPE_COLOR, TYPE_LABEL } from "@/lib/alertFormat";
 
 /** Centro padrão: Praça da Sé (mesmo centro do simulador). */
@@ -140,6 +141,8 @@ export default function AlertMap({ alerts, selected, onSelect }: Props) {
       })}
 
       <FitView alerts={alerts} selected={selected} />
+      {/* Aviso do INMET escolhido no cabeçalho (trilha D). */}
+      <AvisoLayer />
     </MapContainer>
   );
 }
