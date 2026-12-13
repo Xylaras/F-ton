@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useClima } from "@/hooks/useClima";
 import type { AvisoInmet, ClimaEspacial, FonteStatus, NivelAviso } from "@/lib/clima";
+import { focarAviso } from "@/lib/climaFoco";
 
 const NIVEL_CLASSE: Record<NivelAviso, string> = {
   1: "border-yellow-400/60 bg-yellow-400/15 text-yellow-200",
@@ -33,9 +35,15 @@ function Fonte({ status }: { status: FonteStatus }) {
   );
 }
 
-function Aviso({ aviso }: { aviso: AvisoInmet }) {
+function Aviso({ aviso, onOpen }: { aviso: AvisoInmet; onOpen: (aviso: AvisoInmet) => void }) {
   return (
-    <li className={`rounded-lg border p-3 ${NIVEL_CLASSE[aviso.nivel]}`}>
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(aviso)}
+        title={aviso.area ? "Ver a área no mapa" : "Aviso sem área informada pelo INMET"}
+        className={`block w-full rounded-lg border p-3 text-left transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-300 ${NIVEL_CLASSE[aviso.nivel]}`}
+      >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <strong className="text-base">
           {aviso.tipo} · {aviso.severidade}
@@ -50,6 +58,8 @@ function Aviso({ aviso }: { aviso: AvisoInmet }) {
         {aviso.estados.join(", ")}
       </p>
       {aviso.riscos && <p className="mt-1 text-xs text-slate-200">{aviso.riscos}</p>}
+      {aviso.area && <p className="mt-1 text-xs font-semibold opacity-80">Ver no mapa →</p>}
+      </button>
     </li>
   );
 }
@@ -58,6 +68,14 @@ export default function ClimaPanel() {
   const { data, error } = useClima();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  function abrirNoMapa(aviso: AvisoInmet) {
+    focarAviso(aviso);
+    setOpen(false);
+    if (pathname !== "/") router.push("/");
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -176,7 +194,7 @@ export default function ClimaPanel() {
             ) : (
               <ul className="mt-2 space-y-2">
                 {avisos.map((aviso) => (
-                  <Aviso key={aviso.id} aviso={aviso} />
+                  <Aviso key={aviso.id} aviso={aviso} onOpen={abrirNoMapa} />
                 ))}
               </ul>
             )}

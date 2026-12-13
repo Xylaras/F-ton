@@ -47,6 +47,8 @@ export interface AvisoInmet {
   instrucoes: string;
   afetaLocal: boolean;
   futuro: boolean;
+  /** Área do aviso: lista de anéis de pontos [lat, lon] (já invertidos do GeoJSON). */
+  area: Array<Array<[number, number]>> | null;
 }
 
 export interface ClimaResponse {
@@ -137,6 +139,38 @@ export function parseNoaaScales(payload: unknown): ClimaEspacial | null {
   return { r, s, g, observedAt: observed && !Number.isNaN(observed.getTime()) ? observed.toISOString() : null };
 }
 
+/** `poligono` do INMET (GeoJSON Polygon/MultiPolygon em texto) → anéis [lat, lon], só o contorno externo. */
+export function parseArea(value: unknown): Array<Array<[number, number]>> | null {
+  let geo: unknown = value;
+  if (typeof value === "string") {
+    try {
+      geo = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!geo || typeof geo !== "object") return null;
+  const { type, coordinates } = geo as { type?: unknown; coordinates?: unknown };
+  if (!Array.isArray(coordinates)) return null;
+
+  const polygons: unknown[] = type === "Polygon" ? [coordinates] : type === "MultiPolygon" ? coordinates : [];
+  const ring = (raw: unknown): Array<[number, number]> =>
+    Array.isArray(raw)
+      ? raw.flatMap((pt): Array<[number, number]> => {
+          if (!Array.isArray(pt)) return [];
+          const lon = num(pt[0]);
+          const lat = num(pt[1]);
+          return lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+            ? [[Math.round(lat * 1e4) / 1e4, Math.round(lon * 1e4) / 1e4]]
+            : [];
+        })
+      : [];
+  const rings = polygons
+    .map((poly) => (Array.isArray(poly) ? ring(poly[0]) : []))
+    .filter((r) => r.length >= 3);
+  return rings.length ? rings : null;
+}
+
 function nivelDe(severidade: string): NivelAviso {
   const s = severidade.toLowerCase();
   if (s.includes("grande perigo")) return 3;
@@ -169,6 +203,7 @@ export function parseInmet(payload: unknown, ibge: string = LOCAL.ibge): AvisoIn
       instrucoes: texto(a.instrucoes),
       afetaLocal: str(a.geocodes).split(",").includes(ibge),
       futuro: isFuturo,
+      area: parseArea(a.poligono),
     };
   };
 
