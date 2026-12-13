@@ -24,17 +24,6 @@ export function useKp() {
     }
   }, []);
 
-  const setOverride = useCallback(async (kp: number | null) => {
-    const supabase = getPublicSupabaseClient();
-    if (!supabase) throw new Error("Supabase não configurado");
-    const { error: updateError } = await supabase
-      .from("system_state")
-      .update({ kp_override: kp, updated_at: new Date().toISOString() })
-      .eq("id", 1);
-    if (updateError) throw updateError;
-    await refresh();
-  }, [refresh]);
-
   useEffect(() => {
     const initial = window.setTimeout(() => void refresh(), 0);
     const timer = window.setInterval(() => void refresh(), 30_000);
@@ -53,5 +42,5 @@ export function useKp() {
     };
   }, [refresh]);
 
-  return { data, loading, error, refresh, setOverride, canOverride: getPublicSupabaseClient() !== null };
+  return { data, loading, error, refresh };
 }

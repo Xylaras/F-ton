@@ -183,8 +183,7 @@ export default function ClimaPanel() {
           </section>
 
           <p className="text-xs text-slate-500">
-            Fontes: Open-Meteo, NOAA SWPC e INMET. Atualiza a cada 5 minutos. O botão &quot;Simular tempestade&quot;
-            altera só o Kp; estes dados são sempre reais.
+            Fontes: Open-Meteo, NOAA SWPC e INMET. Atualiza a cada 5 minutos.
           </p>
         </div>
       )}
