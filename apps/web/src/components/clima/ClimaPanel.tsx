@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useClima } from "@/hooks/useClima";
 import type { AvisoInmet, ClimaEspacial, FonteStatus, NivelAviso } from "@/lib/clima";
-import { focarAviso } from "@/lib/climaFoco";
+import { focarAviso, mostrarTodos, useFocoClima } from "@/lib/climaFoco";
 
 const NIVEL_CLASSE: Record<NivelAviso, string> = {
   1: "border-yellow-400/60 bg-yellow-400/15 text-yellow-200",
@@ -71,6 +71,20 @@ export default function ClimaPanel() {
   const router = useRouter();
   const pathname = usePathname();
 
+  const foco = useFocoClima();
+  const visaoGeralAtiva = foco?.modo === "todos";
+
+  /** Visão geral: todos os avisos em vigor agora (não os previstos), com as emergências por cima. */
+  function alternarVisaoGeral() {
+    setOpen(false);
+    if (visaoGeralAtiva) {
+      focarAviso(null);
+      return;
+    }
+    mostrarTodos((data?.avisos ?? []).filter((a) => !a.futuro));
+    if (pathname !== "/") router.push("/");
+  }
+
   function abrirNoMapa(aviso: AvisoInmet) {
     focarAviso(aviso);
     setOpen(false);
@@ -99,7 +113,7 @@ export default function ClimaPanel() {
   const espaco = data?.espaco;
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative flex items-center gap-2">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -127,6 +141,24 @@ export default function ClimaPanel() {
             </span>
           </>
         )}
+      </button>
+      <button
+        type="button"
+        onClick={alternarVisaoGeral}
+        disabled={!data?.avisos}
+        aria-pressed={visaoGeralAtiva}
+        aria-label="Visão geral: todos os eventos em vigor no mapa"
+        title={visaoGeralAtiva ? "Fechar visão geral" : "Visão geral: todos os eventos em vigor no mapa"}
+        className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
+          visaoGeralAtiva
+            ? "border-cyan-400/70 bg-cyan-500/20 text-cyan-200"
+            : "border-slate-700 bg-slate-800 text-slate-300 hover:border-cyan-400/60 hover:text-cyan-200"
+        }`}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+        </svg>
       </button>
 
       {open && data && (

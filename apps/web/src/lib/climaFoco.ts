@@ -4,19 +4,30 @@ import { useSyncExternalStore } from "react";
 import type { AvisoInmet } from "@/lib/clima";
 
 /**
- * Aviso climático em foco no mapa. O cartão fica no cabeçalho e o mapa no painel,
- * em árvores diferentes do React: este pequeno store liga os dois sem passar props pelo layout.
+ * O que o mapa do painel mostra dos avisos climáticos: um aviso escolhido no cabeçalho
+ * ou a visão geral com todos os avisos em vigor. O cabeçalho e o mapa ficam em árvores
+ * diferentes do React; este pequeno store liga os dois sem passar props pelo layout.
  */
-let foco: AvisoInmet | null = null;
+export type FocoClima = { modo: "um"; aviso: AvisoInmet } | { modo: "todos"; avisos: AvisoInmet[] } | null;
+
+let foco: FocoClima = null;
 const listeners = new Set<() => void>();
 
-function emit() {
+function set(next: FocoClima) {
+  foco = next;
   for (const listener of listeners) listener();
 }
 
 export function focarAviso(aviso: AvisoInmet | null) {
-  foco = aviso;
-  emit();
+  set(aviso ? { modo: "um", aviso } : null);
+}
+
+export function mostrarTodos(avisos: AvisoInmet[]) {
+  set({ modo: "todos", avisos });
+}
+
+export function limparFoco() {
+  set(null);
 }
 
 function subscribe(listener: () => void) {
@@ -24,7 +35,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function useAvisoEmFoco(): AvisoInmet | null {
+export function useFocoClima(): FocoClima {
   return useSyncExternalStore(
     subscribe,
     () => foco,
