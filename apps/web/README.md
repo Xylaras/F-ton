@@ -64,5 +64,13 @@ O cartão aparece sem recarregar ("MESH · 2 saltos", "chegou em 4,0 s"). `updat
 
 **Pendente:** teste de gravação real no banco (a tabela estava vazia; não inseri dados no banco compartilhado sem combinar).
 
+### C5 — Kp no cabeçalho
+- `layout.tsx` renderiza `<KpPanel />` (trilha D, `src/components/kp/KpPanel.tsx`) dentro de `<Suspense>` e passa para a `NavBar` pela prop `right` (lado direito do cabeçalho). Funciona se a D fizer o KpPanel como componente de cliente ou de servidor.
+- Link "Simulação" já leva para `/simulacao` (página provisória da D).
+
+**Como testar:** `npm run dev` → o cabeçalho mostra "Kp: carregando" (versão provisória da D) à direita; quando a D publicar o KpPanel final, ele aparece no mesmo lugar sem mudança na C.
+
+**Pendente:** conferir o visual com o KpPanel final da D (C7).
+
 ### Próximas
-- C5 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.
+- C6 detalhe, linha do tempo e despacho · C5 `<KpPanel />` · C6 polimento · C7 revisão no projetor.

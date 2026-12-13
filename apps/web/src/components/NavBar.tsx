@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,7 +9,8 @@ const LINKS = [
   { href: "/simulacao", label: "Simulação" },
 ] as const;
 
-export default function NavBar() {
+/** `right`: conteúdo do lado direito do cabeçalho (o <KpPanel /> da trilha D, vindo do layout). */
+export default function NavBar({ right }: { right?: ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -36,8 +38,7 @@ export default function NavBar() {
           );
         })}
       </nav>
-      {/* C5: aqui entra o <KpPanel /> da trilha D, alinhado à direita. */}
-      <div id="kp-slot" className="ml-auto" />
+      <div className="ml-auto flex items-center text-lg">{right}</div>
     </header>
   );
 }
