@@ -330,7 +330,7 @@ class MeshNode {
     const id = Crypto.randomUUID();
     const result = createSos(
       this.state,
-      { id, type, lat: fix.lat, lon: fix.lon, acc: fix.acc, src: fix.src },
+      { id, type, sev, lat: fix.lat, lon: fix.lon, acc: fix.acc, src: fix.src },
       this.ctx(),
     );
     const mySos: MySos = {

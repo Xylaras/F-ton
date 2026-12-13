@@ -2,8 +2,10 @@
 // O aviso é uma mensagem só entre apps (não é MeshPacket, não passa pelo roteador):
 //   texto `HELP|<sev>|<SosPacket em JSON>` enviado a até HELP_MAX_PEERS vizinhos conectados.
 // O SOS em si continua indo pela malha na hora, como manda o núcleo.
-// TODO(contrato v3): quando o núcleo trouxer `Severity` e `SosPacket.sev`, importar de '../core'.
-export type Severity = 1 | 2 | 3;
+// O nível também vai no próprio SOS (`SosPacket.sev`, contrato v3) e no banco (`alerts.severity`).
+import type { Severity } from '../core';
+
+export type { Severity };
 
 export const HELP_MAX_PEERS = 4;
 
