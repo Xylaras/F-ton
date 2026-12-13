@@ -1,0 +1,11 @@
+{
+  "name": "@apg/scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "node --env-file-if-exists=.env seed-demo.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}
