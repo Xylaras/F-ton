@@ -1,6 +1,15 @@
 # AGENTS.md — regras para todas as IAs deste repositório
 
-Projeto de hackathon (HackSP + NOIC, tema "Apagão Solar"), 7 horas. App de SOS que funciona sem internet: o pedido pula de celular em celular (Google Nearby Connections) até um aparelho com internet, que grava no Supabase; um painel web mostra o alerta, os saltos e despacha a equipe. Três trilhas trabalham em paralelo com IAs diferentes.
+Projeto de hackathon (HackSP + NOIC, tema "Apagão Solar"), 7 horas. App de SOS que funciona sem internet: o pedido pula de celular em celular (Google Nearby Connections) até um aparelho com internet, que grava no Supabase; um painel web mostra o alerta, os saltos e despacha a equipe. Quatro trilhas trabalham em paralelo, cada uma com a sua IA (4 desenvolvedores-IA, 2 humanos):
+
+| Trilha | IA | Humano |
+| --- | --- | --- |
+| A — app mobile | Claude Code | Alexandre |
+| B — núcleo, simulador, banco | Codex | Alexandre |
+| C — painel principal | Claude Code | colega |
+| D — clima espacial + simulador no painel | Codex | colega |
+
+Você é UMA dessas quatro trilhas: a que o seu prompt inicial indicar.
 
 ## Leia antes de qualquer tarefa
 1. `CONTRACT.md` — interfaces congeladas entre as trilhas.

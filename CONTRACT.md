@@ -1,6 +1,6 @@
 # CONTRACT.md — contratos congelados
 
-Tudo aqui é a interface entre as 3 trilhas. Mudar qualquer item exige: (1) avisar o time, (2) editar este arquivo e `packages/mesh-core/src/types.ts` no mesmo commit, (3) rodar `node scripts/sync-core.mjs`.
+Tudo aqui é a interface entre as 4 trilhas (A, B, C e D). Mudar qualquer item exige: (1) avisar o time, (2) editar este arquivo e `packages/mesh-core/src/types.ts` no mesmo commit, (3) rodar `node scripts/sync-core.mjs`.
 
 ## 1. Tipos
 
